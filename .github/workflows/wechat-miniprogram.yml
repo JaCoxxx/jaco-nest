@@ -25,14 +25,11 @@ jobs:
     environment: ${{ inputs.app }}
     env:
       MINI_APP: ${{ inputs.app }}
-      WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
       WECHAT_MINIPROGRAM_VERSION: ${{ inputs.version }}
       WECHAT_MINIPROGRAM_DESC: ${{ inputs.description }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,4 +39,8 @@ jobs:
         run: printf '%s' "$WECHAT_PRIVATE_KEY" > "$WECHAT_PRIVATE_KEY_PATH"
         env:
           WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_MINIPROGRAM_PRIVATE_KEY }}
-      - run: pnpm app:ci upload "$MINI_APP"
+          WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+      - name: 构建并上传微信小程序
+        run: pnpm app:ci upload "$MINI_APP"
+        env:
+          WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
