@@ -1,0 +1,64 @@
+{
+  "defaultApp": "guajian",
+  "aggregateApp": {
+    "id": "all",
+    "name": "拾光匣",
+    "description": "收纳一日三餐、穿衣配色与静心一问的轻巧生活工具箱",
+    "sourceDir": "src/pages",
+    "homePage": "pages/index",
+    "navigationBarTitleText": "拾光匣",
+    "versionName": "1.0.2",
+    "versionCode": "102",
+    "weixin": {
+      "appid": "wxfd5d4c43d1f9dcdb",
+      "privateKeyPath": "scripts/private.wxfd5d4c43d1f9dcdb.key"
+    }
+  },
+  "apps": {
+    "guajian": {
+      "name": "问序",
+      "description": "传统文化卦象记录与解读",
+      "sourceDir": "src/subpackages/guajian",
+      "homePage": "subpackages/guajian/index",
+      "runtimeSubPackages": ["src/subpackages/daily-color", "src/subpackages/shared-three", "src/subpackages/guajian-coin"],
+      "includeInAggregate": true,
+      "navigationBarTitleText": "问序",
+      "defaultTheme": "bagua-taoist",
+      "versionName": "1.0.2",
+      "versionCode": "102",
+      "weixin": {
+        "appid": "wxd939e6a0f10f2091",
+        "privateKeyPath": "scripts/private.wxd939e6a0f10f2091.key"
+      }
+    },
+    "howtocook": {
+      "name": "做饭指南",
+      "description": "程序员在家做饭指南 · 量化菜谱与厨房手册",
+      "sourceDir": "src/subpackages/howtocook",
+      "homePage": "subpackages/howtocook/index",
+      "includeInAggregate": true,
+      "navigationBarTitleText": "做饭指南",
+      "versionName": "1.0.0",
+      "versionCode": "100",
+      "weixin": {
+        "appid": "wxfd5d4c43d1f9dcdb",
+        "privateKeyPath": "scripts/private.wxfd5d4c43d1f9dcdb.key"
+      }
+    },
+    "howtolivebetter": {
+      "name": "人生指南",
+      "description": "高性价比人生指南 · 785 条循证生活决策手册",
+      "sourceDir": "src/subpackages/howtolivebetter",
+      "homePage": "subpackages/howtolivebetter/index",
+      "runtimeSubPackages": ["src/subpackages/howtolivebetter-chapters"],
+      "includeInAggregate": true,
+      "navigationBarTitleText": "人生指南",
+      "versionName": "1.0.0",
+      "versionCode": "100",
+      "weixin": {
+        "appid": "wxfd5d4c43d1f9dcdb",
+        "privateKeyPath": "scripts/private.wxfd5d4c43d1f9dcdb.key"
+      }
+    }
+  }
+}

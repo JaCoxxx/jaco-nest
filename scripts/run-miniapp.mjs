@@ -1,0 +1,53 @@
+import { spawnSync } from 'node:child_process'
+import { existsSync, rmSync } from 'node:fs'
+import { resolve } from 'node:path'
+import process from 'node:process'
+import { generateInitialPagesJson, generateMiniAppRouteTypes, normalizePlatform, projectRoot, resolveMiniApp, resolveOutputDirectory } from './miniapp-config.mjs'
+
+const [action, appName, platformName, ...rawOptions] = process.argv.slice(2)
+
+if (!['dev', 'build'].includes(action))
+  throw new Error('请指定 dev 或 build，例如：pnpm app:build guajian wx')
+
+const miniApp = resolveMiniApp(appName)
+const platform = normalizePlatform(platformName)
+const outputDirectory = resolveOutputDirectory(action, miniApp.id, platform)
+const unhExecutable = resolve(projectRoot, 'node_modules', '.bin', process.platform === 'win32' ? 'unh.cmd' : 'unh')
+const options = rawOptions[0] === '--' ? rawOptions.slice(1) : rawOptions
+
+if (!existsSync(unhExecutable))
+  throw new Error(`找不到 unh：${unhExecutable}。请先在仓库根目录安装依赖。`)
+
+// 路由声明包含所有已注册应用，避免切换应用后让其他应用的跳转类型失效。
+generateMiniAppRouteTypes()
+
+// H5 会在页面插件完成扫描前初始化路由。先写入当前应用的完整路由骨架，
+// 避免 unh 创建的单页占位 pages.json 让 navigateTo 永久失效。
+generateInitialPagesJson(miniApp.id)
+rmSync(resolve(projectRoot, 'src/manifest.json'), { force: true })
+
+console.log(`应用：${miniApp.name} (${miniApp.id})`)
+console.log(`平台：${platform}`)
+console.log(`输出：${outputDirectory}`)
+
+const childEnvironment = {
+  ...process.env,
+  MINI_APP: miniApp.id,
+  UNI_OUTPUT_DIR: outputDirectory,
+}
+
+// macOS 在大型 workspace 中可能先耗尽原生文件监听额度。生产构建不需要
+// HMR，因此使用轮询可避免 EMFILE；开发模式仍保留响应更快的原生监听。
+if (action === 'build' && process.platform === 'darwin' && !childEnvironment.CHOKIDAR_USEPOLLING)
+  childEnvironment.CHOKIDAR_USEPOLLING = 'true'
+
+const result = spawnSync(unhExecutable, [action, platform, ...options], {
+  cwd: projectRoot,
+  env: childEnvironment,
+  stdio: 'inherit',
+})
+
+if (result.error)
+  throw result.error
+
+process.exit(result.status ?? 1)

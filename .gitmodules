@@ -1,0 +1,6 @@
+[submodule "vendor/HowToCook"]
+	path = vendor/HowToCook
+	url = https://github.com/Anduin2017/HowToCook.git
+[submodule "vendor/HowToLiveBetter"]
+	path = vendor/HowToLiveBetter
+	url = https://github.com/eternity4719/HowToLiveBetter.git

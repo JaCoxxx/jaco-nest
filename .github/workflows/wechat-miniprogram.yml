@@ -1,0 +1,45 @@
+name: WeChat Mini Program CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: miniapps.config.json 中的应用标识
+        required: true
+        default: guajian
+        type: string
+      version:
+        description: 上传版本号，例如 1.0.0
+        required: true
+        type: string
+      description:
+        description: 上传说明
+        required: true
+        default: CI upload
+        type: string
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.app }}
+    env:
+      MINI_APP: ${{ inputs.app }}
+      WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+      WECHAT_MINIPROGRAM_VERSION: ${{ inputs.version }}
+      WECHAT_MINIPROGRAM_DESC: ${{ inputs.description }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - name: 写入微信上传私钥
+        run: printf '%s' "$WECHAT_PRIVATE_KEY" > "$WECHAT_PRIVATE_KEY_PATH"
+        env:
+          WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_MINIPROGRAM_PRIVATE_KEY }}
+      - run: pnpm app:ci upload "$MINI_APP"
