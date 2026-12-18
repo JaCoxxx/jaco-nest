@@ -578,21 +578,21 @@ export function createInterpretation(record: DivinationRecord): DivinationInterp
   const guided = record.guidedQuestion
   const guidedFirstAction = guided ? getScenarioActions(guided)[0] : ''
   const answer = guidedFirstAction
-    ? `关于“${excerpt}”，结论偏向【${headline}】。${domainLens} 眼下最该先做：${asSentence(guidedFirstAction)}。`
-    : `关于“${excerpt}”，结论偏向【${headline}】。${domainLens} 卦象主断落在「${primaryFocus?.label || activeHexagramName}」，提示核心在于：${asSentence(activeProfile.diagnosis)}。`
+    ? `关于“${excerpt}”，当前思路偏向【${headline}】。${domainLens} 眼下最该先做：${asSentence(guidedFirstAction)}。`
+    : `关于“${excerpt}”，当前思路偏向【${headline}】。${domainLens} 参考视角落在「${primaryFocus?.label || activeHexagramName}」，核心提示：${asSentence(activeProfile.diagnosis)}。`
 
   // 深度局势剖析：本卦原型 + 五行内外势差 + 互卦隐情
   const mutualInsight = `互卦为「${mechanics.mutualHexagram.name} · ${mutualProfile.archetype}」，暗线指向：${asSentence(mutualProfile.diagnosis)}。`
   const detail = `${activeProfile.diagnosis} 从内外卦象看，${mechanics.elementDynamics.summary} ${mutualInsight}`
 
-  // 断语依据标签
+  // 参考依据标签
   const basisParts = [
-    `主断：${mechanics.primaryRule.ruleTitle}`,
+    `参考：${mechanics.primaryRule.ruleTitle}`,
     mechanics.elementDynamics.relationLabel,
     `互卦「${mechanics.mutualHexagram.name}」`,
   ]
   if (mechanics.signal.matchedMarkers.length)
-    basisParts.push(`原文信号：${mechanics.signal.matchedMarkers.slice(0, 2).join('/')}`)
+    basisParts.push(`原文关键词：${mechanics.signal.matchedMarkers.slice(0, 2).join('/')}`)
   const basis = basisParts.join(' · ')
 
   // 3 条互不重复、结合具体问题与卦象的破局抓手

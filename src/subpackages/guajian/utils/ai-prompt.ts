@@ -25,33 +25,33 @@ export function buildAiDeepPrompt(record: DivinationRecord, interpretation: Divi
     .join('\n')
 
   const sections: string[] = [
-    '请你扮演一位精通《周易》象数理、朱熹《易学启蒙》断法且擅长现实决策剖析的资深顾问，结合下面我刚刚起出的真实卦象，针对我的具体问题给出 1 对 1 深度解卦。',
+    '请你扮演一位擅长理性决策剖析且熟悉《周易》传统文化隐喻的思考顾问，结合下面我整理的问题背景与结构化参考视角，针对我的具体情况给出 1 对 1 深度拆解。',
     '',
     '【一、我的问题与背景】',
-    `- 问题分类：${record.category}`,
-    `- 所问之事：${questionText}`,
+    `- 问题领域：${record.category}`,
+    `- 需要梳理的事：${questionText}`,
   ]
 
   if (conditionEntries.length)
     sections.push(`- 补充情况：${conditionEntries.join('；')}`)
 
   sections.push(
-    `- 起卦时间：${formatDate(record.createdAt)}`,
+    `- 记录时间：${formatDate(record.createdAt)}`,
     '',
-    '【二、完整排盘数据（已核校，请直接基于以下数据推演，勿重新排卦）】',
-    `- 本卦（现状）：第${record.hexagram.number}卦「${record.hexagram.name}」`,
-    `  - 卦辞：${interpretation.evidence.judgment}`,
+    '【二、结构化典籍参考框架（请直接基于以下结构进行理性映射与分析）】',
+    `- 当前视角（现状）：第${record.hexagram.number}卦「${record.hexagram.name}」`,
+    `  - 原文摘录：${interpretation.evidence.judgment}`,
     ...(interpretation.evidence.image ? [`  - 大象：${interpretation.evidence.image}`] : []),
-    '- 六爻（自上而下）：',
+    '- 六位结构（自上而下）：',
     linesBoard,
-    `- 动爻：${record.movingLines.length ? `第 ${record.movingLines.join('、')} 爻动` : '六爻安静（无动爻）'}`,
+    `- 重点变化位：${record.movingLines.length ? `第 ${record.movingLines.join('、')} 位` : '无重点变化位'}`,
     `- 互卦（隐情/中间过程）：第${interpretation.yijing.mutualHexagram.number}卦「${interpretation.yijing.mutualHexagram.name}」（${interpretation.yijing.mutualArchetype}）`,
     record.movingLines.length
-      ? `- 变卦（趋势/结局）：第${record.changedHexagram.number}卦「${record.changedHexagram.name}」${changedClassics?.gua_ci ? `（卦辞：${changedClassics.gua_ci}）` : ''}`
-      : '- 变卦（趋势/结局）：无动爻，以本卦大势延续为主',
-    `- 内外五行生克：${interpretation.yijing.elementDynamics.relationLabel}（上卦外势「${interpretation.yijing.elementDynamics.upper.name}·${interpretation.yijing.elementDynamics.upper.nature}」，下卦己方「${interpretation.yijing.elementDynamics.lower.name}·${interpretation.yijing.elementDynamics.lower.nature}」）`,
-    `- 断卦主法：${interpretation.yijing.primaryRule.ruleTitle}（${interpretation.yijing.primaryRule.ruleReason}）`,
-    '- 主断原文依据：',
+      ? `- 变化参考（趋向）：第${record.changedHexagram.number}卦「${record.changedHexagram.name}」${changedClassics?.gua_ci ? `（原文：${changedClassics.gua_ci}）` : ''}`
+      : '- 变化参考（趋向）：无重点变化位，以当前格局延续为主',
+    `- 内外关系参考：${interpretation.yijing.elementDynamics.relationLabel}（外部环境「${interpretation.yijing.elementDynamics.upper.name}·${interpretation.yijing.elementDynamics.upper.nature}」，自身状态「${interpretation.yijing.elementDynamics.lower.name}·${interpretation.yijing.elementDynamics.lower.nature}」）`,
+    `- 主参考依据：${interpretation.yijing.primaryRule.ruleTitle}（${interpretation.yijing.primaryRule.ruleReason}）`,
+    '- 重点典籍原文：',
     focusTextLines,
     '',
     '【三、回答要求（请严格遵守）】',

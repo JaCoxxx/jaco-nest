@@ -17,15 +17,15 @@
   "apps": {
     "guajian": {
       "name": "问序",
-      "description": "传统文化卦象记录与解读",
+      "description": "日常问题梳理、传统典籍阅读与复盘手账工具",
       "sourceDir": "src/subpackages/guajian",
       "homePage": "subpackages/guajian/index",
       "runtimeSubPackages": ["src/subpackages/daily-color", "src/subpackages/shared-three", "src/subpackages/guajian-coin"],
       "includeInAggregate": true,
       "navigationBarTitleText": "问序",
       "defaultTheme": "bagua-taoist",
-      "versionName": "1.0.2",
-      "versionCode": "102",
+      "versionName": "1.0.3",
+      "versionCode": "103",
       "weixin": {
         "appid": "wxd939e6a0f10f2091",
         "privateKeyPath": "scripts/private.wxd939e6a0f10f2091.key"

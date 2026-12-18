@@ -175,8 +175,8 @@ export function resolvePrimaryRule(record: DivinationRecord): PrimaryRuleResolut
 
   if (moving.length === 0) {
     return {
-      ruleTitle: '六爻安静 · 断本卦卦辞',
-      ruleReason: '本次无动爻，局势短期内不会剧烈翻转，直接以本卦整体大势定调。',
+      ruleTitle: '六位平稳 · 参考本卦原文',
+      ruleReason: '本次无重点变化位，局势短期内相对平稳，以本卦整体视角定调。',
       sourceHexagram: 'primary',
       focusLines: [],
       focusTexts: [{
@@ -190,8 +190,8 @@ export function resolvePrimaryRule(record: DivinationRecord): PrimaryRuleResolut
   if (moving.length === 1) {
     const line = moving[0]
     return {
-      ruleTitle: `一爻独动 · 专断第${line}爻`,
-      ruleReason: `全卦唯有${linePositionNames[line - 1]}发动，成败与转折高度聚焦在这一节点，以该爻爻辞为最高断语。`,
+      ruleTitle: `单点变化 · 聚焦第${line}位`,
+      ruleReason: `唯有${linePositionNames[line - 1]}标记为变化位，关键转折高度聚焦在这一节点，以该处典籍文本为核心参考。`,
       sourceHexagram: 'primary',
       focusLines: [line],
       primaryLine: line,
@@ -203,8 +203,8 @@ export function resolvePrimaryRule(record: DivinationRecord): PrimaryRuleResolut
     const upperMoving = moving[1]
     const lowerMoving = moving[0]
     return {
-      ruleTitle: `两爻发动 · 以${linePositionNames[upperMoving - 1]}为主`,
-      ruleReason: `第${lowerMoving}、${upperMoving}爻同动，依古法“二爻变则以上爻为主”，低爻是起因，高爻定最终走向。`,
+      ruleTitle: `两处变化 · 以${linePositionNames[upperMoving - 1]}为主`,
+      ruleReason: `第${lowerMoving}、${upperMoving}位同时变化，依典籍习惯以上位为主参考，低位看起因，高位看走向。`,
       sourceHexagram: 'primary',
       focusLines: [upperMoving, lowerMoving],
       primaryLine: upperMoving,
@@ -232,8 +232,8 @@ export function resolvePrimaryRule(record: DivinationRecord): PrimaryRuleResolut
     const lowerStatic = staticLines[0]
     const upperStatic = staticLines[1]
     return {
-      ruleTitle: `四爻大动 · 反观变卦${linePositionNames[lowerStatic - 1]}`,
-      ruleReason: `旧局已大部分翻转，依古法“四爻变看之卦两静爻，以下爻为主”，未动的根基反而决定结局。`,
+      ruleTitle: `四处变化 · 反观后续第${lowerStatic}位`,
+      ruleReason: `原有条件已大部分变化，未变动的根基反而成为稳定锚点，以下位静态文本为主参考。`,
       sourceHexagram: 'changed',
       focusLines: [lowerStatic, upperStatic],
       primaryLine: lowerStatic,
@@ -247,8 +247,8 @@ export function resolvePrimaryRule(record: DivinationRecord): PrimaryRuleResolut
   if (moving.length === 5) {
     const onlyStatic = staticLines[0]
     return {
-      ruleTitle: `五爻齐变 · 独断变卦${linePositionNames[onlyStatic - 1]}`,
-      ruleReason: `大势几乎彻底转向「${record.changedHexagram.name}」，唯独${linePositionNames[onlyStatic - 1]}未动，它是整个局面的唯一锚点。`,
+      ruleTitle: `五处变化 · 聚焦后续第${onlyStatic}位`,
+      ruleReason: `整体格局已大幅转向「${record.changedHexagram.name}」，唯独${linePositionNames[onlyStatic - 1]}保持稳定，是当前局面的核心锚点。`,
       sourceHexagram: 'changed',
       focusLines: [onlyStatic],
       primaryLine: onlyStatic,
@@ -259,7 +259,7 @@ export function resolvePrimaryRule(record: DivinationRecord): PrimaryRuleResolut
   // 6 爻全动
   if (record.hexagram.number === 1) {
     return {
-      ruleTitle: '乾卦六爻皆动 · 断用九',
+      ruleTitle: '乾卦全变 · 参考用九',
       ruleReason: '刚健到极致而全面转化，“见群龙无首，吉”，不争表面主导权反而最有利。',
       sourceHexagram: 'changed',
       focusLines: [],
@@ -268,7 +268,7 @@ export function resolvePrimaryRule(record: DivinationRecord): PrimaryRuleResolut
   }
   if (record.hexagram.number === 2) {
     return {
-      ruleTitle: '坤卦六爻皆动 · 断用六',
+      ruleTitle: '坤卦全变 · 参考用六',
       ruleReason: '柔顺承载到极致，“利永贞”，靠长期定力可把局面彻底盘活。',
       sourceHexagram: 'changed',
       focusLines: [],
@@ -276,8 +276,8 @@ export function resolvePrimaryRule(record: DivinationRecord): PrimaryRuleResolut
     }
   }
   return {
-    ruleTitle: `六爻全变 · 径断变卦「${record.changedHexagram.name}」`,
-    ruleReason: `原局「${record.hexagram.name}」已经彻底翻篇，不要再用旧眼光看这件事，直接以变卦「${record.changedHexagram.name}」作为新局势。`,
+    ruleTitle: `六位全变 · 参考「${record.changedHexagram.name}」`,
+    ruleReason: `原有格局「${record.hexagram.name}」已经彻底翻篇，不要再用旧眼光看这件事，直接以「${record.changedHexagram.name}」作为新视角。`,
     sourceHexagram: 'changed',
     focusLines: [],
     focusTexts: [{
@@ -336,14 +336,14 @@ export function evaluateClassicalSignal(
   score = Math.max(15, Math.min(95, Math.round(score)))
 
   if (score >= 76)
-    return { tone: 'strong_positive', toneLabel: '上吉 · 顺势可成', score, matchedMarkers }
+    return { tone: 'strong_positive', toneLabel: '顺风 · 可积极推进', score, matchedMarkers }
   if (score >= 62)
-    return { tone: 'positive', toneLabel: '偏吉 · 抓住抓手', score, matchedMarkers }
+    return { tone: 'positive', toneLabel: '偏稳 · 抓住关键抓手', score, matchedMarkers }
   if (score >= 47)
-    return { tone: 'mixed', toneLabel: '平中带变 · 需控节奏', score, matchedMarkers }
+    return { tone: 'mixed', toneLabel: '均衡 · 需控节奏', score, matchedMarkers }
   if (score >= 33)
-    return { tone: 'cautious', toneLabel: '偏阻 · 暂缓硬推', score, matchedMarkers }
-  return { tone: 'warning', toneLabel: '警讯 · 先止损避锋', score, matchedMarkers }
+    return { tone: 'cautious', toneLabel: '偏阻 · 宜暂缓观察', score, matchedMarkers }
+  return { tone: 'warning', toneLabel: '高险 · 先止损避坑', score, matchedMarkers }
 }
 
 export function analyzeYijingMechanics(record: DivinationRecord, baseBias = 0): YijingMechanics {

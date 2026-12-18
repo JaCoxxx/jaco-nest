@@ -54,8 +54,8 @@ describe('v3 divination interpretation engine', () => {
 
     expect(jiuWu.verdict.score).toBeGreaterThan(chuJiu.verdict.score)
     expect(jiuWu.verdict.score).toBeGreaterThan(shangJiu.verdict.score)
-    expect(chuJiu.yijing.primaryRule.ruleTitle).toContain('专断第1爻')
-    expect(jiuWu.yijing.primaryRule.ruleTitle).toContain('专断第5爻')
+    expect(chuJiu.yijing.primaryRule.ruleTitle).toContain('聚焦第1位')
+    expect(jiuWu.yijing.primaryRule.ruleTitle).toContain('聚焦第5位')
     expect(chuJiu.conclusion.answer).not.toBe(jiuWu.conclusion.answer)
   })
 
@@ -115,10 +115,10 @@ describe('v3 divination interpretation engine', () => {
     const prompt = buildAiDeepPrompt(rec, interpretation)
 
     expect(prompt).toContain('宠物洗护店')
-    expect(prompt).toContain('本卦（现状）：第11卦「地天泰」')
+    expect(prompt).toContain('当前视角（现状）：第11卦「地天泰」')
     expect(prompt).toContain('互卦（隐情/中间过程）：第54卦「雷泽归妹」')
-    expect(prompt).toContain('变卦（趋势/结局）：第46卦「地风升」')
-    expect(prompt).toContain('一爻独动 · 专断第1爻')
+    expect(prompt).toContain('变化参考（趋向）：第46卦「地风升」')
+    expect(prompt).toContain('单点变化 · 聚焦第1位')
     expect(prompt).toContain('外势生内')
     expect(prompt).toContain('一针见血的结论')
   })

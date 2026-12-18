@@ -4,7 +4,6 @@ import type { GuidedScenario, QuickQuestion } from './utils/guided-question'
 import GuajianNav from './components/GuajianNav.vue'
 import { copy } from './copy'
 import { buildGuidedQuestion, getQuickQuestions, getScenario, guidedCategories } from './utils/guided-question'
-import { taijiIcon } from './utils/iconfont'
 import { removeStorage, setStorage } from './utils/storage'
 import { useGuajianTheme } from './utils/useGuajianTheme'
 
@@ -22,24 +21,6 @@ function categoryLabel(value: QuestionCategory) {
 }
 const conditionValues = ref<Record<string, string>>({})
 const conditionsOpen = ref(false)
-const isPreparingCast = ref(false)
-const particleSpecs: Array<Record<string, string>> = [
-  { '--particle-top': '16vh', '--particle-left': '10vw', '--particle-delay': '.1s', '--gather-top': 'calc(50vh - 62rpx)', '--gather-left': 'calc(50vw - 18rpx)' },
-  { '--particle-top': '21vh', '--particle-left': '80vw', '--particle-delay': '.4s', '--gather-top': 'calc(50vh - 52rpx)', '--gather-left': 'calc(50vw + 28rpx)' },
-  { '--particle-top': '31vh', '--particle-left': '5vw', '--particle-delay': '.8s', '--gather-top': 'calc(50vh - 30rpx)', '--gather-left': 'calc(50vw - 48rpx)' },
-  { '--particle-top': '36vh', '--particle-left': '91vw', '--particle-delay': '1.2s', '--gather-top': 'calc(50vh - 11rpx)', '--gather-left': 'calc(50vw + 50rpx)' },
-  { '--particle-top': '44vh', '--particle-left': '14vw', '--particle-delay': '1.7s', '--gather-top': 'calc(50vh + 25rpx)', '--gather-left': 'calc(50vw - 43rpx)' },
-  { '--particle-top': '50vh', '--particle-left': '85vw', '--particle-delay': '.6s', '--gather-top': 'calc(50vh + 50rpx)', '--gather-left': 'calc(50vw + 23rpx)' },
-  { '--particle-top': '57vh', '--particle-left': '6vw', '--particle-delay': '2s', '--gather-top': 'calc(50vh + 60rpx)', '--gather-left': 'calc(50vw - 16rpx)' },
-  { '--particle-top': '63vh', '--particle-left': '91vw', '--particle-delay': '1.4s', '--gather-top': 'calc(50vh + 41rpx)', '--gather-left': 'calc(50vw + 43rpx)' },
-  { '--particle-top': '70vh', '--particle-left': '20vw', '--particle-delay': '2.3s', '--gather-top': 'calc(50vh + 12rpx)', '--gather-left': 'calc(50vw - 54rpx)' },
-  { '--particle-top': '76vh', '--particle-left': '73vw', '--particle-delay': '1s', '--gather-top': 'calc(50vh - 42rpx)', '--gather-left': 'calc(50vw + 42rpx)' },
-  { '--particle-top': '24vh', '--particle-left': '35vw', '--particle-delay': '2.6s', '--gather-top': 'calc(50vh - 58rpx)', '--gather-left': 'calc(50vw + 5rpx)' },
-  { '--particle-top': '66vh', '--particle-left': '43vw', '--particle-delay': '1.9s', '--gather-top': 'calc(50vh + 58rpx)', '--gather-left': 'calc(50vw + 4rpx)' },
-  { '--particle-top': '39vh', '--particle-left': '26vw', '--particle-delay': '.3s', '--gather-top': 'calc(50vh - 2rpx)', '--gather-left': 'calc(50vw - 56rpx)' },
-  { '--particle-top': '54vh', '--particle-left': '67vw', '--particle-delay': '2.2s', '--gather-top': 'calc(50vh + 1rpx)', '--gather-left': 'calc(50vw + 55rpx)' },
-]
-let castTransitionTimer: ReturnType<typeof setTimeout> | undefined
 const quickQuestionPool = computed(() => getQuickQuestions(category.value))
 const hasPresets = computed(() => quickQuestionPool.value.length > 0)
 const displayedQuickQuestions = computed(() => {
@@ -92,32 +73,17 @@ function selectCondition(groupId: string, value: string) {
 }
 
 function begin() {
-  if (isPreparingCast.value)
-    return
-
   const customText = customQuestion.value.trim()
   const guided = guidedQuestion.value
-  const finalQuestion = customText || guided?.text || `我想了解「${category.value}」方面当前最需要注意的事。`
+  const finalQuestion = customText || guided?.text || `我想梳理「${category.value}」方面当前最需要注意的事。`
 
   if (guided)
     setStorage('guajian-pending-question', guided)
   else
     removeStorage('guajian-pending-question')
 
-  isPreparingCast.value = true
-  castTransitionTimer = setTimeout(() => {
-    isPreparingCast.value = false
-    castTransitionTimer = undefined
-    uni.navigateTo({ url: `/subpackages/guajian/casting?question=${encodeURIComponent(finalQuestion)}&category=${encodeURIComponent(category.value)}` })
-  }, 1380)
+  uni.navigateTo({ url: `/subpackages/guajian/casting?question=${encodeURIComponent(finalQuestion)}&category=${encodeURIComponent(category.value)}` })
 }
-
-onHide(() => {
-  if (castTransitionTimer)
-    clearTimeout(castTransitionTimer)
-  castTransitionTimer = undefined
-  isPreparingCast.value = false
-})
 </script>
 
 <template>
@@ -131,11 +97,15 @@ onHide(() => {
   <!-- #endif -->
   <view class="jn-page question-page" :class="themeClass" :style="{ backgroundColor: currentThemeMeta.bgColor }">
     <JnThemeImage />
-    <view class="gj-particles" :class="{ 'gj-particles-gathering': isPreparingCast }" aria-hidden="true">
-      <view v-for="(particle, index) in particleSpecs" :key="index" class="gj-particle" :style="particle" />
-    </view>
     <GuajianNav :title="copy.nav.ask" :bleed="0" :content-padding="40" />
     <view class="question-content">
+      <view class="question-notice">
+        <view class="i-carbon-information question-notice-icon h-[28rpx] w-[28rpx]" />
+        <text class="question-notice-text">
+          {{ copy.question.notice }}
+        </text>
+      </view>
+
       <view class="question-section">
         <text class="section-label">
           {{ copy.question.direction }}
@@ -199,12 +169,9 @@ onHide(() => {
       </view>
     </view>
     <view class="start-bar">
-      <view class="start" :class="{ disabled: isPreparingCast }" @click="begin">
+      <view class="start" @click="begin">
         <text>{{ copy.question.start }}</text>
       </view>
-    </view>
-    <view v-if="isPreparingCast" class="cast-gathering">
-      <view><text>{{ taijiIcon }}</text></view>
     </view>
   </view>
 </template>
@@ -212,58 +179,44 @@ onHide(() => {
 <style scoped>
 .question-page {
   position: relative;
+  width: 100%;
+  max-width: 100vw;
   min-height: 100vh;
   padding-bottom: calc(132rpx + env(safe-area-inset-bottom));
+  overflow-x: clip;
   color: var(--jn-color-text-primary);
   background: var(--jn-color-page-bg);
   box-sizing: border-box;
 }
 
-.gj-particles {
-  position: fixed;
-  z-index: 20;
-  inset: 0;
-  pointer-events: none;
+.question-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-bottom: 34rpx;
+  padding: 18rpx 20rpx;
+  border: 1rpx solid var(--jn-color-border);
+  border-left: 4rpx solid var(--jn-color-primary);
+  border-radius: 10rpx;
+  background: var(--jn-color-surface-muted);
 }
 
-.gj-particle {
-  position: absolute;
-  top: var(--particle-top);
-  left: var(--particle-left);
-  width: 5rpx;
-  height: 5rpx;
-  border-radius: 50%;
-  background: var(--jn-color-primary);
-  box-shadow: 0 0 9rpx var(--jn-color-primary-soft);
-  opacity: 0;
-  animation: particle-float 9s ease-in-out var(--particle-delay) infinite alternate both;
+.question-notice-icon {
+  flex-shrink: 0;
+  margin-top: 4rpx;
+  color: var(--jn-color-primary);
 }
 
-.gj-particle:nth-child(3n) { width: 4rpx; height: 4rpx; }
-.gj-particle:nth-child(4n) { width: 6rpx; height: 6rpx; }
-
-@keyframes particle-float {
-  0% { transform: translate3d(-7rpx, 12rpx, 0) scale(.45); opacity: 0; }
-  17% { opacity: .2; }
-  55% { opacity: .32; }
-  100% { transform: translate3d(12rpx, -16rpx, 0) scale(1.1); opacity: .14; }
-}
-
-.gj-particles-gathering .gj-particle {
-  z-index: 32;
-  animation: particle-gather .95s cubic-bezier(.2, .76, .2, 1) both;
-}
-
-@keyframes particle-gather {
-  from { transform: scale(.45); opacity: .14; }
-  65% { opacity: 1; }
-  to { top: var(--gather-top); left: var(--gather-left); transform: scale(1.85); opacity: 1; }
+.question-notice-text {
+  color: var(--jn-color-text-secondary);
+  font-size: 21rpx;
+  line-height: 1.6;
 }
 
 .question-content {
   position: relative;
   z-index: 1;
-  padding: 44rpx 40rpx 64rpx;
+  padding: 28rpx 40rpx 64rpx;
   box-sizing: border-box;
 }
 
@@ -287,14 +240,15 @@ onHide(() => {
 }
 
 .category {
-  min-height: 76rpx;
-  padding: 0 27rpx;
+  min-height: 70rpx;
+  padding: 0 26rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--jn-color-text-secondary);
   font-size: 23rpx;
   border: 1rpx solid var(--jn-color-border);
+  border-radius: 10rpx;
   background: var(--jn-color-surface);
   box-sizing: border-box;
 }
@@ -349,6 +303,7 @@ onHide(() => {
   font-size: 24rpx;
   line-height: 1.6;
   border: 1rpx solid var(--jn-color-border);
+  border-radius: 10rpx;
   background: var(--jn-color-surface);
   box-sizing: border-box;
 }
@@ -427,10 +382,11 @@ onHide(() => {
 }
 
 .condition-option {
-  padding: 12rpx 16rpx;
+  padding: 12rpx 18rpx;
   color: var(--jn-color-text-secondary);
   font-size: 22rpx;
   border: 1rpx solid var(--jn-color-border);
+  border-radius: 8rpx;
   background: var(--jn-color-surface);
 }
 
@@ -458,48 +414,12 @@ onHide(() => {
   align-items: center;
   justify-content: center;
   color: var(--jn-color-text-inverse);
+  border-radius: 12rpx;
   background: var(--jn-color-primary);
   box-shadow: var(--jn-shadow-button);
-  font-size: 29rpx;
+  font-size: 28rpx;
   font-weight: 600;
-  letter-spacing: 4rpx;
+  letter-spacing: 3rpx;
   box-sizing: border-box;
 }
-
-.start.disabled {
-  opacity: .55;
-}
-
-.cast-gathering {
-  position: fixed;
-  z-index: 31;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--jn-color-overlay-strong);
-  animation: gathering-fade .25s ease-out both;
-}
-
-.cast-gathering > view {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 160rpx;
-  height: 160rpx;
-  border: 2rpx solid var(--jn-color-primary);
-  border-radius: 50%;
-  background: var(--jn-color-surface-solid);
-  box-shadow: var(--jn-shadow-button);
-  animation: gather-orbit .9s .46s ease-out both;
-}
-
-.cast-gathering text {
-  color: var(--jn-color-primary);
-  font-family: 'GuajianIconfont';
-  font-size: 94rpx;
-}
-
-@keyframes gathering-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes gather-orbit { from { transform: scale(.45) rotate(-90deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
 </style>

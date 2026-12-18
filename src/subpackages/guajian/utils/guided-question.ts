@@ -329,7 +329,7 @@ const quickQuestions: QuickQuestion[] = [
   { id: 'health-check', category: '健康', scenarioId: 'health_recovery', title: '最近感觉消耗很大，最该先调整什么' },
   { id: 'health-habit', category: '健康', scenarioId: 'health_recovery', title: '如何把作息和精力慢慢拉回正轨' },
 
-  { id: 'travel-go', category: '出行', scenarioId: 'travel_plan', title: '近期这次出行会顺利吗，要注意什么' },
+  { id: 'travel-go', category: '出行', scenarioId: 'travel_plan', title: '这次出行计划还有哪些细节与风险需要提前核对' },
   { id: 'travel-move', category: '出行', scenarioId: 'travel_plan', title: '这次行程或搬迁适合按原计划走吗' },
   { id: 'travel-backup', category: '出行', scenarioId: 'travel_plan', title: '出发前最需要提前确认哪件事' },
 
