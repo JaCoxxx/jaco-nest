@@ -1,0 +1,15 @@
+{
+  "name": "pregnancy-notify",
+  "dependencies": {
+    "pregnancy-common": "file:../common/pregnancy-common"
+  },
+  "cloudfunction-config": {
+    "triggers": [
+      {
+        "name": "pregnancyDaily",
+        "type": "timer",
+        "config": "0 0 1 * * * *"
+      }
+    ]
+  }
+}

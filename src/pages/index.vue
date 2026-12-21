@@ -112,7 +112,7 @@ interface FeatureEntry {
   tag: string
   description: string
   icon: string
-  url: '/subpackages/howtocook/index' | '/subpackages/howtolivebetter/index' | '/subpackages/guajian/index' | '/subpackages/guajian/models' | '/subpackages/daily-color/index'
+  url: '/subpackages/howtocook/index' | '/subpackages/howtolivebetter/index' | '/subpackages/guajian/index' | '/subpackages/guajian/models' | '/subpackages/daily-color/index' | '/subpackages/pregnancy/index'
 }
 
 const featureEntries = computed<FeatureEntry[]>(() => [
@@ -155,6 +155,14 @@ const featureEntries = computed<FeatureEntry[]>(() => [
     description: t('portal.entries.dailyColorDesc'),
     icon: 'i-carbon-color-palette',
     url: '/subpackages/daily-color/index',
+  },
+  {
+    id: 'pregnancy',
+    title: t('portal.entries.pregnancyTitle'),
+    tag: t('portal.entries.pregnancyTag'),
+    description: t('portal.entries.pregnancyDesc'),
+    icon: 'i-carbon-favorite',
+    url: '/subpackages/pregnancy/index',
   },
 ])
 

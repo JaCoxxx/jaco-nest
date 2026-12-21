@@ -14,6 +14,7 @@
 | `guajian` | **问序** | `src/subpackages/guajian` | `wxd939e6a0f10f2091` | 传统文化卦象记录与解读（3D 抛铜钱起卦、六十四卦典藏、默认「太极八卦」主题） |
 | `howtocook` | **做饭指南** | `src/subpackages/howtocook` | `wxfd5d4c43d1f9dcdb` | 基于 `Anduin2017/HowToCook` 的离线量化菜谱、买菜清单、专注做饭计时器与做过记录 |
 | `howtolivebetter` | **人生指南** | `src/subpackages/howtolivebetter` | `wxfd5d4c43d1f9dcdb` | 基于 `eternity4719/HowToLiveBetter` 的循证生活决策手册（沉浸式阅读、证据等级筛选、本地想法与长按摘录） |
+| `pregnancy` | **孕期手账** | `src/subpackages/pregnancy` | `wxfd5d4c43d1f9dcdb` | 记录末次月经/预产期，自动换算孕周，按阶段给出待办清单、就医提醒与体重/日常记录 |
 
 ### 运行时共享 / 异步分包
 
@@ -59,6 +60,7 @@
         ├── howtocook/          # 做饭指南
         ├── howtolivebetter/    # 人生指南
         ├── howtolivebetter-chapters/ # 人生指南扩展章节分包
+        ├── pregnancy/          # 孕期手账
         └── shared-three/       # 公共 Three.js 运行时分包
 ```
 

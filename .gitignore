@@ -28,3 +28,8 @@ manifest.json
 private.*.key
 miniprogram.private.key
 miniprogram-preview.jpg
+
+# 环境变量
+.env
+.env.*
+!.env.example

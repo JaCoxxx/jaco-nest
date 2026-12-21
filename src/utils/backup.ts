@@ -16,6 +16,19 @@ export const BACKUP_STORAGE_KEYS = [
   'howtolivebetter-progress-v1',
   'howtolivebetter-prefs-v1',
   'howtolivebetter-notes-v1',
+  'pregnancy-profile-v1',
+  'pregnancy-todos-v1',
+  'pregnancy-journal-v1',
+  'pregnancy-subscribe-v1',
+  'pregnancy-reminder-dismissed-v1',
+  'pregnancy-checkups-v1',
+  'pregnancy-checkup-records-v1',
+  'pregnancy-bag-v1',
+  'pregnancy-kicks-v1',
+  'pregnancy-contractions-v1',
+  'pregnancy-body-v1',
+  'pregnancy-calendar-todos-v1',
+  'pregnancy-dad-todos-v1',
 ] as const
 
 export interface BackupPayload {

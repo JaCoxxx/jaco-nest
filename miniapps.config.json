@@ -45,6 +45,20 @@
         "privateKeyPath": "scripts/private.wxfd5d4c43d1f9dcdb.key"
       }
     },
+    "pregnancy": {
+      "name": "孕期手账",
+      "description": "记录孕周与预产期，查看各阶段该做的事",
+      "sourceDir": "src/subpackages/pregnancy",
+      "homePage": "subpackages/pregnancy/index",
+      "includeInAggregate": true,
+      "navigationBarTitleText": "孕期手账",
+      "versionName": "1.0.0",
+      "versionCode": "100",
+      "weixin": {
+        "appid": "wxfd5d4c43d1f9dcdb",
+        "privateKeyPath": "scripts/private.wxfd5d4c43d1f9dcdb.key"
+      }
+    },
     "howtolivebetter": {
       "name": "人生指南",
       "description": "高性价比人生指南 · 785 条循证生活决策手册",

@@ -1,0 +1,22 @@
+{
+  "bsonType": "object",
+  "description": "孕期订阅消息用户，仅云函数读写",
+  "required": ["openid"],
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": { "description": "ID" },
+    "openid": { "bsonType": "string", "description": "微信 openid" },
+    "lmp": { "bsonType": "string", "description": "末次月经首日 YYYY-MM-DD" },
+    "calendarTodos": { "bsonType": "array", "description": "开启微信提醒的未来/当日日历待办" },
+    "quota": { "bsonType": "int", "description": "剩余可发送次数" },
+    "lastSentDate": { "bsonType": "string", "description": "最近一次阶段通知发送日期" },
+    "lastTodoSentDate": { "bsonType": "string", "description": "最近一次日历待办通知发送日期" },
+    "createdAt": { "bsonType": "timestamp" },
+    "updatedAt": { "bsonType": "timestamp" }
+  }
+}

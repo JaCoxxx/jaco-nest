@@ -41,6 +41,18 @@ type _LocationUrl =
   "/subpackages/howtolivebetter/mine" |
   "/subpackages/howtolivebetter/notes" |
   "/subpackages/howtolivebetter/search" |
+  "/subpackages/pregnancy/calendar" |
+  "/subpackages/pregnancy/contraction-timer" |
+  "/subpackages/pregnancy/dad-guide" |
+  "/subpackages/pregnancy/hospital-bag" |
+  "/subpackages/pregnancy/index" |
+  "/subpackages/pregnancy/journal" |
+  "/subpackages/pregnancy/kick-counter" |
+  "/subpackages/pregnancy/mine" |
+  "/subpackages/pregnancy/push-settings" |
+  "/subpackages/pregnancy/safety-guide" |
+  "/subpackages/pregnancy/stage-detail" |
+  "/subpackages/pregnancy/stages" |
   "/subpackages/shared-three/index";
 
 interface NavigateToOptions {

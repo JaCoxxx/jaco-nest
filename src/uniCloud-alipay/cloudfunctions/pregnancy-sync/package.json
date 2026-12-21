@@ -1,0 +1,6 @@
+{
+  "name": "pregnancy-sync",
+  "dependencies": {
+    "pregnancy-common": "file:../common/pregnancy-common"
+  }
+}
