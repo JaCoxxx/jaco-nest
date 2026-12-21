@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { formatDate } from './utils/calc'
-import { getRemindableTodosForCloud } from './utils/calendar'
-import { callCloud, isCloudConfigured, MAX_QUOTA } from './utils/cloud'
+import { callCloud, collectAllCloudReminders, isCloudConfigured, MAX_QUOTA } from './utils/cloud'
 import { getProfile } from './utils/storage'
 import { clearSubscribeState, requestPregnancySubscribe, saveSubscribeResult } from './utils/subscribe'
 
@@ -12,6 +11,7 @@ definePage({
 
 const { t } = useI18n()
 const { themeClass, currentThemeMeta } = storeToRefs(useThemeStore())
+const { currentLocale } = storeToRefs(useLocaleStore())
 
 const hasProfile = ref(false)
 const quota = ref<number | null>(null)
@@ -34,7 +34,7 @@ async function addQuota() {
   if (busy.value)
     return
   const profile = getProfile()
-  const calendarTodos = getRemindableTodosForCloud(formatDate(new Date()))
+  const calendarTodos = collectAllCloudReminders(formatDate(new Date()), profile, currentLocale.value)
   if (!profile && !calendarTodos.length) {
     toast(t('pregnancy.push.needProfile'))
     return
@@ -66,23 +66,22 @@ async function addQuota() {
   }
 }
 
+const closeDialogOpen = ref(false)
+
 function turnOff() {
-  uni.showModal({
-    content: t('pregnancy.push.closeConfirm'),
-    success: async (modal) => {
-      if (!modal.confirm)
-        return
-      const res = await callCloud('unsubscribe')
-      if (res.status === 'ok') {
-        quota.value = 0
-        clearSubscribeState()
-        toast(t('pregnancy.push.closed'))
-      }
-      else {
-        toast(t(`pregnancy.reminder.cloud.${res.status === 'full' ? 'error' : res.status}`))
-      }
-    },
-  })
+  closeDialogOpen.value = true
+}
+
+async function confirmTurnOff() {
+  const res = await callCloud('unsubscribe')
+  if (res.status === 'ok') {
+    quota.value = 0
+    clearSubscribeState()
+    toast(t('pregnancy.push.closed'))
+  }
+  else {
+    toast(t(`pregnancy.reminder.cloud.${res.status === 'full' ? 'error' : res.status}`))
+  }
 }
 
 onShow(() => {
@@ -182,6 +181,18 @@ onShow(() => {
         {{ t('pregnancy.push.closeBtn') }}
       </text>
     </JnPageLayout>
+
+    <JnDialog
+      v-model="closeDialogOpen"
+      :title="t('common.confirm')"
+      :cancel-text="t('common.cancel')"
+      :confirm-text="t('common.confirm')"
+      @confirm="confirmTurnOff"
+    >
+      <text class="jn-text-secondary text-[25rpx] leading-[1.6]">
+        {{ t('pregnancy.push.closeConfirm') }}
+      </text>
+    </JnDialog>
   </view>
 </template>
 

@@ -1,3 +1,6 @@
+import type { PregnancyProfile } from './calc'
+import { getWeekStartDate } from './calc'
+
 interface Bilingual {
   zh: string
   en: string
@@ -27,6 +30,7 @@ export interface LocalizedCheckup {
 
 export const CHECKUPS_KEY = 'pregnancy-checkups-v1'
 export const CHECKUP_RECORDS_KEY = 'pregnancy-checkup-records-v1'
+export const CUSTOM_CHECKUPS_KEY = 'pregnancy-checkups-custom-v1'
 
 export interface CheckupRecord {
   visitDate?: string
@@ -34,6 +38,27 @@ export interface CheckupRecord {
   bloodSugar?: string
   fetalHeart?: string
   note?: string
+  attachments?: string[]
+  remind?: boolean
+}
+
+export interface CustomCheckupItem {
+  id: string
+  startWeek: number
+  endWeek: number
+  title: string
+  detail: string
+  fasting: boolean
+  keyCheckup: boolean
+}
+
+export interface CheckupOverrides {
+  customItems: CustomCheckupItem[]
+  hiddenIds: string[]
+}
+
+export interface EffectiveCheckup extends LocalizedCheckup {
+  custom: boolean
 }
 
 /**
@@ -268,17 +293,32 @@ export function getCheckupRecords(): Record<string, CheckupRecord> {
 
 export function saveCheckupRecord(id: string, record: CheckupRecord): Record<string, CheckupRecord> {
   const all = getCheckupRecords()
+  const attachments = Array.isArray(record.attachments)
+    ? record.attachments.filter((i): i is string => typeof i === 'string' && Boolean(i)).slice(0, 9)
+    : undefined
   const cleaned: CheckupRecord = {
     visitDate: record.visitDate?.trim() || undefined,
     bloodPressure: record.bloodPressure?.trim() || undefined,
     bloodSugar: record.bloodSugar?.trim() || undefined,
     fetalHeart: record.fetalHeart?.trim() || undefined,
     note: record.note?.trim() || undefined,
+    attachments: attachments?.length ? attachments : undefined,
+    remind: record.remind ? true : undefined,
   }
-  if (!cleaned.visitDate && !cleaned.bloodPressure && !cleaned.bloodSugar && !cleaned.fetalHeart && !cleaned.note)
+  if (
+    !cleaned.visitDate
+    && !cleaned.bloodPressure
+    && !cleaned.bloodSugar
+    && !cleaned.fetalHeart
+    && !cleaned.note
+    && !cleaned.attachments
+    && !cleaned.remind
+  ) {
     delete all[id]
-  else
+  }
+  else {
     all[id] = cleaned
+  }
   try {
     uni.setStorageSync(CHECKUP_RECORDS_KEY, JSON.stringify(all))
   }
@@ -294,4 +334,127 @@ export function clearCheckupRecord(id: string): Record<string, CheckupRecord> {
   }
   catch {}
   return all
+}
+
+export function toggleCheckupRemind(id: string): Record<string, CheckupRecord> {
+  const all = getCheckupRecords()
+  const existing = all[id] || {}
+  return saveCheckupRecord(id, { ...existing, remind: !existing.remind })
+}
+
+export function getCheckupOverrides(): CheckupOverrides {
+  try {
+    const raw = uni.getStorageSync(CUSTOM_CHECKUPS_KEY)
+    const parsed = typeof raw === 'string' && raw ? JSON.parse(raw) : raw
+    if (!parsed || typeof parsed !== 'object')
+      return { customItems: [], hiddenIds: [] }
+    return {
+      customItems: Array.isArray(parsed.customItems)
+        ? parsed.customItems.filter((i: any) => i && typeof i.id === 'string' && typeof i.title === 'string')
+        : [],
+      hiddenIds: Array.isArray(parsed.hiddenIds)
+        ? parsed.hiddenIds.filter((i: any) => typeof i === 'string')
+        : [],
+    }
+  }
+  catch {
+    return { customItems: [], hiddenIds: [] }
+  }
+}
+
+function saveCheckupOverrides(overrides: CheckupOverrides) {
+  try {
+    uni.setStorageSync(CUSTOM_CHECKUPS_KEY, JSON.stringify(overrides))
+  }
+  catch {}
+}
+
+export function addCustomCheckup(item: Omit<CustomCheckupItem, 'id'>): CheckupOverrides {
+  const current = getCheckupOverrides()
+  const created: CustomCheckupItem = {
+    id: `cu-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    startWeek: Math.max(0, Math.min(42, Math.floor(item.startWeek))),
+    endWeek: Math.max(0, Math.min(42, Math.floor(Math.max(item.startWeek, item.endWeek)))),
+    title: item.title.trim(),
+    detail: item.detail.trim(),
+    fasting: Boolean(item.fasting),
+    keyCheckup: Boolean(item.keyCheckup),
+  }
+  const next: CheckupOverrides = {
+    ...current,
+    customItems: [...current.customItems, created],
+  }
+  saveCheckupOverrides(next)
+  return next
+}
+
+export function removeCheckup(id: string): CheckupOverrides {
+  const current = getCheckupOverrides()
+  const isCustom = current.customItems.some(item => item.id === id)
+  const next: CheckupOverrides = isCustom
+    ? { ...current, customItems: current.customItems.filter(item => item.id !== id) }
+    : { ...current, hiddenIds: current.hiddenIds.includes(id) ? current.hiddenIds : [...current.hiddenIds, id] }
+  saveCheckupOverrides(next)
+
+  const done = getDoneCheckupIds()
+  if (done.includes(id)) {
+    try {
+      uni.setStorageSync(CHECKUPS_KEY, JSON.stringify(done.filter(item => item !== id)))
+    }
+    catch {}
+  }
+  clearCheckupRecord(id)
+  return next
+}
+
+export function getEffectiveCheckups(
+  locale: string,
+  overrides: CheckupOverrides = getCheckupOverrides(),
+): EffectiveCheckup[] {
+  const presets: EffectiveCheckup[] = CHECKUP_SCHEDULE
+    .filter(item => !overrides.hiddenIds.includes(item.id))
+    .map(item => ({ ...localizeCheckup(item, locale), custom: false }))
+  const customs: EffectiveCheckup[] = overrides.customItems.map(item => ({
+    id: item.id,
+    order: 0,
+    startWeek: item.startWeek,
+    endWeek: item.endWeek,
+    title: item.title,
+    detail: item.detail,
+    fasting: item.fasting,
+    keyCheckup: item.keyCheckup,
+    custom: true,
+  }))
+  return [...presets, ...customs]
+    .sort((a, b) => a.startWeek - b.startWeek || a.endWeek - b.endWeek || Number(a.custom) - Number(b.custom))
+    .map((item, idx) => ({ ...item, order: idx + 1 }))
+}
+
+export function getRemindableCheckupsForCloud(
+  todayStr: string,
+  profile: PregnancyProfile | null,
+  locale: string,
+  overrides: CheckupOverrides = getCheckupOverrides(),
+  records: Record<string, CheckupRecord> = getCheckupRecords(),
+  doneIds: string[] = getDoneCheckupIds(),
+): Array<{ id: string, date: string, text: string }> {
+  const items = getEffectiveCheckups(locale, overrides)
+  const out: Array<{ id: string, date: string, text: string }> = []
+  for (const item of items) {
+    if (doneIds.includes(item.id))
+      continue
+    const rec = records[item.id]
+    if (!rec?.remind)
+      continue
+    const targetDate = rec.visitDate || (profile ? getWeekStartDate(profile, item.startWeek) : null)
+    if (!targetDate || targetDate < todayStr)
+      continue
+    const fastingSuffix = item.fasting ? (locale === 'en-US' ? ' (Fasting)' : '（需空腹）') : ''
+    out.push({
+      id: `checkup-${item.id}`,
+      date: targetDate,
+      text: `${item.title}${fastingSuffix}`,
+    })
+  }
+  return out
 }

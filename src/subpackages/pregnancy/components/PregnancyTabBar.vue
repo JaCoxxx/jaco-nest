@@ -2,8 +2,8 @@
 import { useI18n } from 'vue-i18n'
 import { formatDate, getGestationInfo } from '../utils/calc'
 import { getDailyTodos } from '../utils/calendar'
-import { findStageByWeek } from '../utils/stages'
-import { getDoneTodoIds, getProfile } from '../utils/storage'
+import { findStageByWeek, getEffectiveStageTodos, localizeStage } from '../utils/stages'
+import { getDoneTodoIds, getProfile, getStageTodoOverrides } from '../utils/storage'
 
 export type PregnancyTabKey = 'home' | 'stages' | 'journal' | 'mine'
 
@@ -23,9 +23,9 @@ function refreshPendingCount() {
   if (profile) {
     const info = getGestationInfo(profile, today)
     if (info) {
-      const stage = findStageByWeek(info.weeks)
+      const stage = localizeStage(findStageByWeek(info.weeks), 'zh-CN')
       const doneIds = getDoneTodoIds()
-      count += stage.todos.filter(item => !doneIds.includes(item.id)).length
+      count += getEffectiveStageTodos(stage, getStageTodoOverrides()).filter(item => !doneIds.includes(item.id)).length
     }
   }
   const todayStr = formatDate(today)

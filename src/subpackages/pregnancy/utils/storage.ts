@@ -3,7 +3,19 @@ import { parseDate } from './calc'
 
 export const PROFILE_KEY = 'pregnancy-profile-v1'
 export const TODOS_KEY = 'pregnancy-todos-v1'
+export const STAGE_CUSTOM_TODOS_KEY = 'pregnancy-stage-custom-todos-v1'
 export const JOURNAL_KEY = 'pregnancy-journal-v1'
+
+export interface CustomStageTodo {
+  id: string
+  stageId: string
+  text: string
+}
+
+export interface StageTodoOverrides {
+  customTodos: CustomStageTodo[]
+  hiddenTodoIds: string[]
+}
 
 export interface JournalEntry {
   id: string
@@ -61,6 +73,52 @@ export function toggleTodo(id: string): string[] {
   const current = getDoneTodoIds()
   const next = current.includes(id) ? current.filter(i => i !== id) : [...current, id]
   write(TODOS_KEY, next)
+  return next
+}
+
+export function getStageTodoOverrides(): StageTodoOverrides {
+  const raw = read<any>(STAGE_CUSTOM_TODOS_KEY, null)
+  if (!raw || typeof raw !== 'object')
+    return { customTodos: [], hiddenTodoIds: [] }
+  return {
+    customTodos: Array.isArray(raw.customTodos)
+      ? raw.customTodos.filter((i: any) => i && typeof i.id === 'string' && typeof i.stageId === 'string' && typeof i.text === 'string')
+      : [],
+    hiddenTodoIds: Array.isArray(raw.hiddenTodoIds)
+      ? raw.hiddenTodoIds.filter((i: any) => typeof i === 'string')
+      : [],
+  }
+}
+
+export function addCustomStageTodo(stageId: string, text: string): StageTodoOverrides {
+  const trimmed = text.trim()
+  const current = getStageTodoOverrides()
+  if (!trimmed)
+    return current
+  const item: CustomStageTodo = {
+    id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    stageId,
+    text: trimmed,
+  }
+  const next: StageTodoOverrides = {
+    ...current,
+    customTodos: [...current.customTodos, item],
+  }
+  write(STAGE_CUSTOM_TODOS_KEY, next)
+  return next
+}
+
+export function removeStageTodo(id: string): StageTodoOverrides {
+  const current = getStageTodoOverrides()
+  const isCustom = current.customTodos.some(item => item.id === id)
+  const next: StageTodoOverrides = isCustom
+    ? { ...current, customTodos: current.customTodos.filter(item => item.id !== id) }
+    : { ...current, hiddenTodoIds: current.hiddenTodoIds.includes(id) ? current.hiddenTodoIds : [...current.hiddenTodoIds, id] }
+  write(STAGE_CUSTOM_TODOS_KEY, next)
+
+  const done = getDoneTodoIds()
+  if (done.includes(id))
+    write(TODOS_KEY, done.filter(item => item !== id))
   return next
 }
 

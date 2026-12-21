@@ -15,3 +15,19 @@ onLaunch(() => {
   }
 })
 </script>
+
+<style>
+/* #ifdef H5 */
+.uni-system-preview-image,
+uni-preview-image {
+  z-index: 3000 !important;
+}
+/* #endif */
+
+.uni-date-mask--pc,
+.uni-date-picker__container,
+.uni-calendar__mask,
+.uni-calendar__content {
+  z-index: 2100 !important;
+}
+</style>

@@ -44,3 +44,8 @@ jobs:
         run: pnpm app:ci upload "$MINI_APP"
         env:
           WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+          VITE_PREGNANCY_CLOUD_SPACE_ID: ${{ secrets.VITE_PREGNANCY_CLOUD_SPACE_ID }}
+          VITE_PREGNANCY_CLOUD_SPACE_APP_ID: ${{ secrets.VITE_PREGNANCY_CLOUD_SPACE_APP_ID }}
+          VITE_PREGNANCY_CLOUD_ACCESS_KEY: ${{ secrets.VITE_PREGNANCY_CLOUD_ACCESS_KEY }}
+          VITE_PREGNANCY_CLOUD_SECRET_KEY: ${{ secrets.VITE_PREGNANCY_CLOUD_SECRET_KEY }}
+          VITE_PREGNANCY_SUBSCRIBE_TEMPLATE_ID: ${{ secrets.VITE_PREGNANCY_SUBSCRIBE_TEMPLATE_ID }}

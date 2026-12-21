@@ -116,10 +116,6 @@ function submitBaseline() {
   editingBaseline.value = false
 }
 
-function onDateChange(e: any) {
-  date.value = e.detail.value
-}
-
 function save() {
   const text = note.value.trim()
   const raw = weight.value.trim()
@@ -146,14 +142,18 @@ function save() {
   selectedTags.value = []
 }
 
+const pendingDeleteId = ref<string | null>(null)
+const deleteDialogOpen = ref(false)
+
 function remove(id: string) {
-  uni.showModal({
-    content: t('pregnancy.journal.deleteConfirm'),
-    success: (res) => {
-      if (res.confirm)
-        entries.value = removeJournalEntry(id)
-    },
-  })
+  pendingDeleteId.value = id
+  deleteDialogOpen.value = true
+}
+
+function confirmRemove() {
+  if (pendingDeleteId.value)
+    entries.value = removeJournalEntry(pendingDeleteId.value)
+  pendingDeleteId.value = null
 }
 
 onShow(load)
@@ -217,20 +217,22 @@ onShow(load)
 
         <view v-if="editingBaseline" class="baseline-form mt-[14rpx]">
           <view class="flex gap-[12rpx]">
-            <input
-              v-model="draftHeight"
-              class="baseline-input flex-1"
-              type="digit"
-              :placeholder="t('pregnancy.weight.heightLabel')"
-              placeholder-class="jn-text-tertiary"
-            >
-            <input
-              v-model="draftPreWeight"
-              class="baseline-input flex-1"
-              type="digit"
-              :placeholder="t('pregnancy.weight.preWeightLabel')"
-              placeholder-class="jn-text-tertiary"
-            >
+            <view class="min-w-0 flex-1">
+              <uni-easyinput
+                v-model="draftHeight"
+                type="digit"
+                :placeholder="t('pregnancy.weight.heightLabel')"
+                :clearable="false"
+              />
+            </view>
+            <view class="min-w-0 flex-1">
+              <uni-easyinput
+                v-model="draftPreWeight"
+                type="digit"
+                :placeholder="t('pregnancy.weight.preWeightLabel')"
+                :clearable="false"
+              />
+            </view>
           </view>
           <view class="btn mt-[12rpx]" @click="submitBaseline">
             {{ t('pregnancy.weight.saveBaseline') }}
@@ -313,34 +315,22 @@ onShow(load)
           </text>
         </view>
 
-        <picker mode="date" :value="date" @change="onDateChange">
-          <view class="field mt-[18rpx]">
-            <view class="flex items-center gap-[10rpx]">
-              <view class="i-carbon-calendar jn-text-tertiary h-[26rpx] w-[26rpx]" />
-              <text class="jn-text-secondary text-[25rpx]">
-                {{ t('pregnancy.journal.date') }}
-              </text>
-            </view>
-            <text class="jn-text-primary text-[27rpx] font-semibold">
-              {{ date }}
-            </text>
-          </view>
-        </picker>
+        <view class="mt-[18rpx]">
+          <uni-datetime-picker
+            v-model="date"
+            type="date"
+            :placeholder="t('pregnancy.journal.date')"
+            :clear-icon="false"
+          />
+        </view>
 
-        <view class="field mt-[12rpx]">
-          <view class="flex items-center gap-[10rpx]">
-            <view class="i-carbon-meter jn-text-tertiary h-[26rpx] w-[26rpx]" />
-            <text class="jn-text-secondary text-[25rpx]">
-              {{ t('pregnancy.journal.weight') }}
-            </text>
-          </view>
-          <input
+        <view class="mt-[12rpx]">
+          <uni-easyinput
             v-model="weight"
-            class="jn-text-primary weight-input"
             type="digit"
-            :placeholder="t('pregnancy.journal.weightPlaceholder')"
-            placeholder-class="jn-text-tertiary"
-          >
+            :placeholder="`${t('pregnancy.journal.weight')} · ${t('pregnancy.journal.weightPlaceholder')}`"
+            :clearable="false"
+          />
         </view>
 
         <text class="jn-text-tertiary mt-[14rpx] block px-[4rpx] text-[22rpx]">
@@ -361,13 +351,15 @@ onShow(load)
         <text class="jn-text-tertiary mt-[14rpx] block px-[4rpx] text-[22rpx]">
           {{ t('pregnancy.journal.noteLabel') }}
         </text>
-        <textarea
-          v-model="note"
-          class="note-input jn-text-primary mt-[8rpx]"
-          :maxlength="500"
-          :placeholder="t('pregnancy.journal.notePlaceholder')"
-          placeholder-class="jn-text-tertiary"
-        />
+        <view class="mt-[8rpx]">
+          <uni-easyinput
+            v-model="note"
+            type="textarea"
+            :maxlength="500"
+            :placeholder="t('pregnancy.journal.notePlaceholder')"
+            :clearable="false"
+          />
+        </view>
 
         <view class="btn mt-[18rpx]" @click="save">
           {{ t('pregnancy.journal.save') }}
@@ -430,6 +422,18 @@ onShow(load)
 
       <PregnancyTabBar active="journal" />
     </JnPageLayout>
+
+    <JnDialog
+      v-model="deleteDialogOpen"
+      :title="t('common.confirm')"
+      :cancel-text="t('common.cancel')"
+      :confirm-text="t('common.confirm')"
+      @confirm="confirmRemove"
+    >
+      <text class="jn-text-secondary text-[25rpx] leading-[1.6]">
+        {{ t('pregnancy.journal.deleteConfirm') }}
+      </text>
+    </JnDialog>
   </view>
 </template>
 

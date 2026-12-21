@@ -4,8 +4,8 @@ import PregnancyShareCard from './components/PregnancyShareCard.vue'
 import PregnancyTabBar from './components/PregnancyTabBar.vue'
 import { getGestationInfo } from './utils/calc'
 import { syncToCloud } from './utils/cloud'
-import { getAllTodoIds } from './utils/stages'
-import { clearProfile, getDoneTodoIds, getJournal, getProfile } from './utils/storage'
+import { getEffectiveAllTodoIds } from './utils/stages'
+import { clearProfile, getDoneTodoIds, getJournal, getProfile, getStageTodoOverrides } from './utils/storage'
 import { clearSubscribeState, getSubscribeState } from './utils/subscribe'
 import { getWeeklyGuide, localizeWeeklyGuide } from './utils/weekly'
 
@@ -21,21 +21,22 @@ const { isEnglish, currentLocale } = storeToRefs(localeStore)
 
 const profile = ref(getProfile())
 const doneIds = ref<string[]>([])
+const allTodoIds = ref<string[]>(getEffectiveAllTodoIds())
 const journalCount = ref(0)
 const subscribed = ref(false)
 const backupOpen = ref(false)
 const shareOpen = ref(false)
 
-const allTodoIds = getAllTodoIds()
 const info = computed(() => (profile.value ? getGestationInfo(profile.value, new Date()) : null))
 const weeklyGuide = computed(() => (info.value ? localizeWeeklyGuide(getWeeklyGuide(info.value.weeks), currentLocale.value) : null))
-const totalDoneCount = computed(() => allTodoIds.filter(id => doneIds.value.includes(id)).length)
+const totalDoneCount = computed(() => allTodoIds.value.filter(id => doneIds.value.includes(id)).length)
 const progressPercent = computed(() => Math.round((info.value?.progress ?? 0) * 100))
 const currentThemeLabel = computed(() => t(`themePage.names.${currentTheme.value}`))
 
 function load() {
   profile.value = getProfile()
   doneIds.value = getDoneTodoIds()
+  allTodoIds.value = getEffectiveAllTodoIds(getStageTodoOverrides())
   journalCount.value = getJournal().length
   subscribed.value = getSubscribeState()?.lastResult === 'accepted'
 }
@@ -69,21 +70,20 @@ function toggleLanguage() {
   })
 }
 
+const resetDialogOpen = ref(false)
+
 function resetProfile() {
-  uni.showModal({
-    content: t('pregnancy.setup.resetConfirm'),
-    success: (res) => {
-      if (!res.confirm)
-        return
-      const wasSubscribed = subscribed.value
-      clearProfile()
-      clearSubscribeState()
-      if (wasSubscribed)
-        void syncToCloud('unsubscribe', null)
-      load()
-      uni.showToast({ title: t('pregnancy.mine.clearedToast'), icon: 'none' })
-    },
-  })
+  resetDialogOpen.value = true
+}
+
+function confirmResetProfile() {
+  const wasSubscribed = subscribed.value
+  clearProfile()
+  clearSubscribeState()
+  if (wasSubscribed)
+    void syncToCloud('unsubscribe', null)
+  load()
+  uni.showToast({ title: t('pregnancy.mine.clearedToast'), icon: 'none' })
 }
 
 onShow(() => {
@@ -325,6 +325,18 @@ onShareAppMessage(() => ({
       :info="info"
       :weekly="weeklyGuide"
     />
+
+    <JnDialog
+      v-model="resetDialogOpen"
+      :title="t('common.confirm')"
+      :cancel-text="t('common.cancel')"
+      :confirm-text="t('common.confirm')"
+      @confirm="confirmResetProfile"
+    >
+      <text class="jn-text-secondary text-[25rpx] leading-[1.6]">
+        {{ t('pregnancy.setup.resetConfirm') }}
+      </text>
+    </JnDialog>
   </view>
 </template>
 

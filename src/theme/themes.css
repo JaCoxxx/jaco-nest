@@ -46,7 +46,7 @@
   --jn-color-transparent: transparent;
   --jn-shadow-card: 0 20rpx 52rpx rgba(63, 119, 103, 0.16);
   --jn-shadow-button: 0 12rpx 28rpx rgba(84, 169, 149, 0.28);
-  --jn-radius-card: 40rpx;
+  --jn-radius-card: 30rpx;
   --jn-radius-control: 24rpx;
   --jn-card-backdrop-filter: blur(20px) saturate(1.08);
   --jn-bg-image: none;
@@ -90,8 +90,8 @@
   --jn-color-transparent: transparent;
   --jn-shadow-card: 0 26rpx 64rpx rgba(0, 6, 28, 0.48);
   --jn-shadow-button: 0 14rpx 30rpx rgba(56, 174, 244, 0.34);
-  --jn-radius-card: 44rpx;
-  --jn-radius-control: 999rpx;
+  --jn-radius-card: 30rpx;
+  --jn-radius-control: 24rpx;
   --jn-card-backdrop-filter: blur(24px) saturate(1.2);
   --jn-bg-image: none;
   --jn-preview-image: none;
@@ -178,8 +178,8 @@
   --jn-color-transparent: transparent;
   --jn-shadow-card: 12rpx 16rpx 0 rgba(165, 93, 116, 0.18);
   --jn-shadow-button: 8rpx 10rpx 0 rgba(200, 102, 137, 0.3);
-  --jn-radius-card: 48rpx 18rpx 44rpx 22rpx;
-  --jn-radius-control: 999rpx;
+  --jn-radius-card: 28rpx 14rpx 28rpx 14rpx;
+  --jn-radius-control: 24rpx;
   --jn-card-backdrop-filter: blur(16px) saturate(1.06);
   --jn-bg-image: none;
   --jn-preview-image: none;
@@ -591,8 +591,8 @@
   --jn-color-transparent: transparent;
   --jn-shadow-card: 0 24rpx 72rpx rgba(0, 10, 22, 0.46);
   --jn-shadow-button: 0 14rpx 30rpx rgba(115, 225, 199, 0.28);
-  --jn-radius-card: 44rpx;
-  --jn-radius-control: 999rpx;
+  --jn-radius-card: 30rpx;
+  --jn-radius-control: 24rpx;
   --jn-bg-image: radial-gradient(circle at 12% 8%, rgba(93, 239, 209, 0.28), transparent 30%), radial-gradient(circle at 88% 24%, rgba(135, 144, 255, 0.26), transparent 34%), linear-gradient(145deg, #051a29 0%, #0c3951 48%, #28184c 100%);
   --jn-preview-image: radial-gradient(circle at 20% 18%, #7ee9cf 0%, transparent 28%), radial-gradient(circle at 76% 30%, #8e94ff 0%, transparent 30%), linear-gradient(145deg, #061a28 0%, #203d61 55%, #33205e 100%);
   --jn-surface-image: radial-gradient(circle at 88% 10%, rgba(126, 233, 207, 0.18), transparent 46%), linear-gradient(145deg, rgba(100, 148, 255, 0.12), rgba(30, 17, 77, 0.08));
@@ -678,8 +678,8 @@
   --jn-color-transparent: transparent;
   --jn-shadow-card: 12rpx 16rpx 0 rgba(239, 93, 168, 0.22);
   --jn-shadow-button: 8rpx 10rpx 0 rgba(119, 151, 255, 0.32);
-  --jn-radius-card: 48rpx 18rpx 44rpx 22rpx;
-  --jn-radius-control: 999rpx;
+  --jn-radius-card: 28rpx 14rpx 28rpx 14rpx;
+  --jn-radius-control: 24rpx;
   --jn-bg-image: radial-gradient(circle at 12% 12%, rgba(255, 202, 91, 0.48), transparent 19%), radial-gradient(circle at 88% 18%, rgba(119, 151, 255, 0.32), transparent 22%), linear-gradient(160deg, #fff5fc 0%, #ffd9ee 54%, #dce5ff 100%);
   --jn-preview-image: radial-gradient(circle at 18% 18%, #ffd16c 0%, transparent 22%), radial-gradient(circle at 78% 22%, #91a8ff 0%, transparent 25%), linear-gradient(150deg, #fff5fc 0%, #ffbfe1 52%, #cbd8ff 100%);
   --jn-surface-image: radial-gradient(circle at 88% 8%, rgba(145, 168, 255, 0.24), transparent 42%), radial-gradient(circle at 8% 96%, rgba(255, 202, 91, 0.24), transparent 40%);
@@ -727,7 +727,7 @@
   --jn-color-danger-soft: rgba(173, 93, 87, 0.16);
   --jn-shadow-card: 0 18rpx 38rpx rgba(45, 71, 61, 0.18);
   --jn-shadow-button: 4rpx 6rpx 0 rgba(78, 123, 107, 0.24);
-  --jn-radius-card: 16rpx 48rpx 16rpx 48rpx;
+  --jn-radius-card: 14rpx 30rpx 14rpx 30rpx;
   --jn-radius-control: 10rpx 22rpx 10rpx 22rpx;
   --jn-card-backdrop-filter: blur(10px) saturate(0.9);
   --jn-bg-image: linear-gradient(rgba(243, 241, 232, 0.16), rgba(219, 229, 220, 0.22));
@@ -793,7 +793,7 @@
   --jn-color-danger-soft: rgba(183, 96, 88, 0.16);
   --jn-shadow-card: 0 16rpx 32rpx rgba(52, 88, 67, 0.18);
   --jn-shadow-button: 4rpx 5rpx 0 rgba(61, 115, 96, 0.26);
-  --jn-radius-card: 8rpx 34rpx 8rpx 34rpx;
+  --jn-radius-card: 8rpx 26rpx 8rpx 26rpx;
   --jn-radius-control: 6rpx 18rpx 6rpx 18rpx;
   --jn-card-backdrop-filter: blur(10px) saturate(0.92);
   --jn-bg-image: linear-gradient(rgba(241, 238, 217, 0.14), rgba(145, 175, 156, 0.18));
@@ -922,7 +922,7 @@
   --jn-color-overlay-opaque: rgba(0, 0, 0, 0.9);
   --jn-shadow-card: 0 18rpx 42rpx rgba(0, 0, 0, 0.16);
   --jn-shadow-button: 4rpx 6rpx 0 rgba(0, 0, 0, 0.2);
-  --jn-radius-card: 12rpx 34rpx 12rpx 34rpx;
+  --jn-radius-card: 10rpx 26rpx 10rpx 26rpx;
   --jn-radius-control: 8rpx 18rpx 8rpx 18rpx;
   --jn-card-backdrop-filter: blur(10px) saturate(0.9);
   --jn-bg-image: linear-gradient(rgba(255, 255, 255, 0.1), rgba(225, 225, 220, 0.24));
@@ -1018,8 +1018,8 @@
   --jn-color-danger-soft: rgba(255, 137, 177, 0.2);
   --jn-shadow-card: 0 24rpx 62rpx rgba(5, 0, 25, 0.54);
   --jn-shadow-button: 0 0 26rpx rgba(168, 131, 255, 0.46);
-  --jn-radius-card: 38rpx 14rpx 38rpx 14rpx;
-  --jn-radius-control: 999rpx;
+  --jn-radius-card: 28rpx 12rpx 28rpx 12rpx;
+  --jn-radius-control: 24rpx;
   --jn-card-backdrop-filter: blur(22px) saturate(1.26);
   --jn-bg-image: linear-gradient(rgba(18, 12, 45, 0.08), rgba(18, 12, 45, 0.34));
   --jn-preview-image: linear-gradient(rgba(18, 12, 45, 0.06), rgba(18, 12, 45, 0.22));

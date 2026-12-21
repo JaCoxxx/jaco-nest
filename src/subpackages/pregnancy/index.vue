@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PregnancyBasis, PregnancyProfile } from './utils/calc'
+import type { StageTodoOverrides } from './utils/storage'
 import { useI18n } from 'vue-i18n'
 import PregnancyShareCard from './components/PregnancyShareCard.vue'
 import PregnancyTabBar from './components/PregnancyTabBar.vue'
@@ -7,8 +8,16 @@ import { addDays, formatDate, getGestationInfo, parseDate } from './utils/calc'
 import { getDailyTodos } from './utils/calendar'
 import { syncToCloud } from './utils/cloud'
 import { buildStageReminder, shouldShowReminder } from './utils/reminder'
-import { findStageByWeek, localizeStage } from './utils/stages'
-import { getDoneTodoIds, getProfile, saveProfile, toggleTodo } from './utils/storage'
+import { findStageByWeek, getEffectiveStageTodos, localizeStage } from './utils/stages'
+import {
+  addCustomStageTodo,
+  getDoneTodoIds,
+  getProfile,
+  getStageTodoOverrides,
+  removeStageTodo,
+  saveProfile,
+  toggleTodo,
+} from './utils/storage'
 import { dismissReminder, getDismissedKey, getSubscribeState } from './utils/subscribe'
 import { getWeeklyGuide, localizeWeeklyGuide } from './utils/weekly'
 
@@ -22,6 +31,8 @@ const { currentLocale } = storeToRefs(useLocaleStore())
 
 const profile = ref<PregnancyProfile | null>(null)
 const doneIds = ref<string[]>([])
+const todoOverrides = ref<StageTodoOverrides>({ customTodos: [], hiddenTodoIds: [] })
+const newStageTodo = ref('')
 const todayDailyPendingCount = ref(0)
 const editDrawerOpen = ref(false)
 const draftBasis = ref<PregnancyBasis>('lmp')
@@ -34,8 +45,9 @@ const today = () => new Date()
 const info = computed(() => (profile.value ? getGestationInfo(profile.value, today()) : null))
 const stage = computed(() => (info.value ? localizeStage(findStageByWeek(info.value.weeks), currentLocale.value) : null))
 const weeklyGuide = computed(() => (info.value ? localizeWeeklyGuide(getWeeklyGuide(info.value.weeks), currentLocale.value) : null))
-const stageDoneCount = computed(() => stage.value?.todos.filter(i => doneIds.value.includes(i.id)).length ?? 0)
-const stageTotalCount = computed(() => stage.value?.todos.length ?? 0)
+const effectiveStageTodos = computed(() => (stage.value ? getEffectiveStageTodos(stage.value, todoOverrides.value) : []))
+const stageDoneCount = computed(() => effectiveStageTodos.value.filter(i => doneIds.value.includes(i.id)).length)
+const stageTotalCount = computed(() => effectiveStageTodos.value.length)
 const stagePercent = computed(() => (stageTotalCount.value > 0 ? Math.round((stageDoneCount.value / stageTotalCount.value) * 100) : 0))
 const percent = computed(() => Math.round((info.value?.progress ?? 0) * 100))
 const trimesterText = computed(() => (info.value ? t(`pregnancy.trimester.t${info.value.trimester}`) : ''))
@@ -62,7 +74,11 @@ const draftPreview = computed(() => {
   return preview
 })
 
-const reminder = computed(() => (info.value && stage.value ? buildStageReminder(stage.value, info.value.totalDays, doneIds.value) : null))
+const reminder = computed(() => {
+  if (!info.value || !stage.value)
+    return null
+  return buildStageReminder({ ...stage.value, todos: effectiveStageTodos.value }, info.value.totalDays, doneIds.value)
+})
 const tabPendingCount = computed(() => (reminder.value?.pending ?? 0) + todayDailyPendingCount.value)
 const showReminder = computed(() => !!reminder.value && shouldShowReminder(reminder.value, dismissedKey.value))
 const reminderText = computed(() => {
@@ -87,6 +103,7 @@ const quickTools = computed(() => [
 function load() {
   profile.value = getProfile()
   doneIds.value = getDoneTodoIds()
+  todoOverrides.value = getStageTodoOverrides()
   const todayStr = formatDate(today())
   todayDailyPendingCount.value = getDailyTodos().filter(item => item.date === todayStr && !item.done).length
   dismissedKey.value = getDismissedKey()
@@ -105,10 +122,6 @@ function openEditDrawer() {
   editDrawerOpen.value = true
 }
 
-function onDateChange(e: any) {
-  draftDate.value = e.detail.value
-}
-
 function submit() {
   const candidate: PregnancyProfile = { basis: draftBasis.value, date: draftDate.value }
   const calculated = getGestationInfo(candidate, today())
@@ -125,6 +138,34 @@ function submit() {
 
 function onToggle(id: string) {
   doneIds.value = toggleTodo(id)
+}
+
+function onAddStageTodo() {
+  const text = newStageTodo.value.trim()
+  if (!text) {
+    uni.showToast({ icon: 'none', title: t('pregnancy.detail.needTodoText') })
+    return
+  }
+  if (!stage.value)
+    return
+  todoOverrides.value = addCustomStageTodo(stage.value.id, text)
+  newStageTodo.value = ''
+}
+
+const pendingRemoveTodoId = ref<string | null>(null)
+const deleteTodoDialogOpen = ref(false)
+
+function onRemoveStageTodo(id: string) {
+  pendingRemoveTodoId.value = id
+  deleteTodoDialogOpen.value = true
+}
+
+function confirmRemoveStageTodo() {
+  if (!pendingRemoveTodoId.value)
+    return
+  todoOverrides.value = removeStageTodo(pendingRemoveTodoId.value)
+  doneIds.value = getDoneTodoIds()
+  pendingRemoveTodoId.value = null
 }
 
 function onDismissReminder() {
@@ -193,22 +234,16 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
           </view>
         </view>
 
-        <picker mode="date" :value="draftDate" :start="pickerStart" :end="pickerEnd" @change="onDateChange">
-          <view class="field mt-[16rpx]">
-            <view class="flex items-center gap-[10rpx]">
-              <view class="i-carbon-event jn-text-tertiary h-[28rpx] w-[28rpx]" />
-              <text class="jn-text-secondary text-[26rpx]">
-                {{ t('pregnancy.setup.pickDate') }}
-              </text>
-            </view>
-            <view class="flex items-center gap-[8rpx]">
-              <text class="jn-text-primary text-[28rpx] font-semibold">
-                {{ draftDate || t('pregnancy.setup.notPicked') }}
-              </text>
-              <view class="i-carbon-chevron-right jn-text-tertiary h-[26rpx] w-[26rpx]" />
-            </view>
-          </view>
-        </picker>
+        <view class="mt-[16rpx]">
+          <uni-datetime-picker
+            v-model="draftDate"
+            type="date"
+            :start="pickerStart"
+            :end="pickerEnd"
+            :placeholder="t('pregnancy.setup.pickDate')"
+            :clear-icon="false"
+          />
+        </view>
 
         <view v-if="draftPreview" class="preview-pill mt-[14rpx]">
           <view class="i-carbon-checkmark-outline h-[26rpx] w-[26rpx] shrink-0" />
@@ -317,9 +352,23 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
             <view class="mini-bar__fill" :style="{ width: `${stagePercent}%` }" />
           </view>
 
+          <view class="mt-[14rpx] flex items-center gap-[12rpx]">
+            <view class="min-w-0 flex-1">
+              <uni-easyinput
+                v-model="newStageTodo"
+                :placeholder="t('pregnancy.detail.addTodoPlaceholder')"
+                :clearable="false"
+                @confirm="onAddStageTodo"
+              />
+            </view>
+            <view class="todo-add-btn" @click="onAddStageTodo">
+              {{ t('pregnancy.detail.addTodoBtn') }}
+            </view>
+          </view>
+
           <view class="mt-[8rpx]">
             <view
-              v-for="todo in stage.todos"
+              v-for="todo in effectiveStageTodos"
               :key="todo.id"
               class="todo"
               @click="onToggle(todo.id)"
@@ -330,6 +379,9 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
               <text class="jn-text-primary flex-1 text-[25rpx] leading-[1.55]" :class="{ 'todo__text--done': doneIds.includes(todo.id) }">
                 {{ todo.text }}
               </text>
+              <view class="todo-del" @click.stop="onRemoveStageTodo(todo.id)">
+                <view class="i-carbon-trash-can h-[24rpx] w-[24rpx]" />
+              </view>
             </view>
           </view>
 
@@ -367,22 +419,16 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
           </view>
         </view>
 
-        <picker mode="date" :value="draftDate" :start="pickerStart" :end="pickerEnd" @change="onDateChange">
-          <view class="field mt-[18rpx]">
-            <view class="flex items-center gap-[10rpx]">
-              <view class="i-carbon-event jn-text-tertiary h-[28rpx] w-[28rpx]" />
-              <text class="jn-text-secondary text-[26rpx]">
-                {{ t('pregnancy.setup.pickDate') }}
-              </text>
-            </view>
-            <view class="flex items-center gap-[8rpx]">
-              <text class="jn-text-primary text-[28rpx] font-semibold">
-                {{ draftDate || t('pregnancy.setup.notPicked') }}
-              </text>
-              <view class="i-carbon-chevron-right jn-text-tertiary h-[26rpx] w-[26rpx]" />
-            </view>
-          </view>
-        </picker>
+        <view class="mt-[18rpx]">
+          <uni-datetime-picker
+            v-model="draftDate"
+            type="date"
+            :start="pickerStart"
+            :end="pickerEnd"
+            :placeholder="t('pregnancy.setup.pickDate')"
+            :clear-icon="false"
+          />
+        </view>
 
         <view v-if="draftPreview" class="preview-pill mt-[16rpx]">
           <view class="i-carbon-checkmark-outline h-[26rpx] w-[26rpx] shrink-0" />
@@ -408,6 +454,18 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
       :info="info"
       :weekly="weeklyGuide"
     />
+
+    <JnDialog
+      v-model="deleteTodoDialogOpen"
+      :title="t('common.confirm')"
+      :cancel-text="t('common.cancel')"
+      :confirm-text="t('common.confirm')"
+      @confirm="confirmRemoveStageTodo"
+    >
+      <text class="jn-text-secondary text-[25rpx] leading-[1.6]">
+        {{ t('pregnancy.detail.deleteTodoConfirm') }}
+      </text>
+    </JnDialog>
   </view>
 </template>
 
@@ -682,5 +740,25 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
 .edit-sheet {
   padding-top: 8rpx;
   padding-bottom: 32rpx;
+}
+
+.todo-add-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 70rpx;
+  padding: 0 22rpx;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--jn-color-text-inverse);
+  background: var(--jn-color-primary);
+  border-radius: 14rpx;
+}
+
+.todo-del {
+  flex-shrink: 0;
+  padding: 6rpx;
+  color: var(--jn-color-text-tertiary);
 }
 </style>

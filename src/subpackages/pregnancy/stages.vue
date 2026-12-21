@@ -1,19 +1,25 @@
 <script setup lang="ts">
-import type { CheckupRecord } from './utils/checkups'
+import type { CheckupOverrides, CheckupRecord } from './utils/checkups'
+import type { StageTodoOverrides } from './utils/storage'
 import { useI18n } from 'vue-i18n'
 import PregnancyTabBar from './components/PregnancyTabBar.vue'
-import { getGestationInfo, getWeekStartDate } from './utils/calc'
+import { formatDate, getGestationInfo, getWeekStartDate } from './utils/calc'
 import {
-  CHECKUP_SCHEDULE,
+  addCustomCheckup,
   clearCheckupRecord,
+  getCheckupOverrides,
   getCheckupRecords,
   getDoneCheckupIds,
-  localizeCheckup,
+  getEffectiveCheckups,
+  removeCheckup,
   saveCheckupRecord,
   toggleCheckup,
+  toggleCheckupRemind,
 } from './utils/checkups'
-import { findStageByWeek, getAllTodoIds, localizeStage, PREGNANCY_STAGES } from './utils/stages'
-import { getDoneTodoIds, getProfile } from './utils/storage'
+import { callCloud, collectAllCloudReminders, syncCalendarTodos } from './utils/cloud'
+import { getEffectiveAllTodoIds, getEffectiveStageTodos, localizeStage, PREGNANCY_STAGES } from './utils/stages'
+import { getDoneTodoIds, getProfile, getStageTodoOverrides } from './utils/storage'
+import { getSubscribeState, requestPregnancySubscribe, saveSubscribeResult } from './utils/subscribe'
 import { localizeWeeklyGuide, WEEKLY_GUIDES } from './utils/weekly'
 
 definePage({
@@ -33,10 +39,14 @@ const checkupFilter = ref<CheckupFilter>('all')
 const weeklyFilter = ref<WeeklyFilter>('all')
 
 const doneIds = ref<string[]>([])
+const todoOverrides = ref<StageTodoOverrides>({ customTodos: [], hiddenTodoIds: [] })
 const doneCheckupIds = ref<string[]>([])
+const checkupOverrides = ref<CheckupOverrides>({ customItems: [], hiddenIds: [] })
 const checkupRecords = ref<Record<string, CheckupRecord>>({})
 const profile = ref(getProfile())
+const subscribed = ref(false)
 
+// 记录指标与附件抽屉
 const recordDrawerOpen = ref(false)
 const editingCheckupId = ref('')
 const editingCheckupTitle = ref('')
@@ -45,21 +55,39 @@ const draftBp = ref('')
 const draftSugar = ref('')
 const draftHeart = ref('')
 const draftNote = ref('')
+const draftAttachments = ref<string[]>([])
+const draftRemind = ref(false)
 
-const allTodoIds = getAllTodoIds()
-const totalDoneCount = computed(() => allTodoIds.filter(id => doneIds.value.includes(id)).length)
-const totalPercent = computed(() => (allTodoIds.length > 0 ? Math.round((totalDoneCount.value / allTodoIds.length) * 100) : 0))
+// 新增自定义产检抽屉
+const addCheckupOpen = ref(false)
+const newCheckupTitle = ref('')
+const newCheckupWeek = ref('20')
+const newCheckupDetail = ref('')
+const newCheckupFasting = ref(false)
+const newCheckupKey = ref(false)
 
-const checkupDoneCount = computed(() => CHECKUP_SCHEDULE.filter(c => doneCheckupIds.value.includes(c.id)).length)
-const checkupPercent = computed(() => Math.round((checkupDoneCount.value / CHECKUP_SCHEDULE.length) * 100))
+const todayStr = formatDate(new Date())
+
+const allTodoIds = computed(() => getEffectiveAllTodoIds(todoOverrides.value))
+const totalDoneCount = computed(() => allTodoIds.value.filter(id => doneIds.value.includes(id)).length)
+const totalPercent = computed(() => (allTodoIds.value.length > 0 ? Math.round((totalDoneCount.value / allTodoIds.value.length) * 100) : 0))
+
+const effectiveCheckups = computed(() => getEffectiveCheckups(currentLocale.value, checkupOverrides.value))
+const checkupDoneCount = computed(() => effectiveCheckups.value.filter(c => doneCheckupIds.value.includes(c.id)).length)
+const checkupPercent = computed(() =>
+  effectiveCheckups.value.length > 0
+    ? Math.round((checkupDoneCount.value / effectiveCheckups.value.length) * 100)
+    : 0,
+)
 
 const currentWeek = computed(() => (profile.value ? getGestationInfo(profile.value)?.weeks ?? null : null))
-const currentStageId = computed(() => (currentWeek.value === null ? '' : findStageByWeek(currentWeek.value).id))
+const currentStageId = computed(() => (currentWeek.value === null ? '' : (PREGNANCY_STAGES.find(s => currentWeek.value! >= s.startWeek && currentWeek.value! <= s.endWeek) ?? PREGNANCY_STAGES[PREGNANCY_STAGES.length - 1]).id))
 
 const items = computed(() => PREGNANCY_STAGES.map((raw) => {
   const stage = localizeStage(raw, currentLocale.value)
-  const done = stage.todos.filter(i => doneIds.value.includes(i.id)).length
-  const total = stage.todos.length
+  const todos = getEffectiveStageTodos(stage, todoOverrides.value)
+  const done = todos.filter(i => doneIds.value.includes(i.id)).length
+  const total = todos.length
   const percent = total > 0 ? Math.round((done / total) * 100) : 0
   let status: 'current' | 'done' | 'upcoming' | '' = ''
   if (currentWeek.value !== null)
@@ -69,7 +97,7 @@ const items = computed(() => PREGNANCY_STAGES.map((raw) => {
 }))
 
 const checkupItems = computed(() => {
-  return CHECKUP_SCHEDULE
+  return effectiveCheckups.value
     .filter((item) => {
       if (checkupFilter.value === 'fasting')
         return item.fasting
@@ -77,8 +105,7 @@ const checkupItems = computed(() => {
         return item.keyCheckup
       return true
     })
-    .map((raw) => {
-      const item = localizeCheckup(raw, currentLocale.value)
+    .map((item) => {
       const weekText = item.startWeek === item.endWeek
         ? t('pregnancy.checkups.weekSingle', { w: item.startWeek })
         : t('pregnancy.checkups.weekSpan', { start: item.startWeek, end: item.endWeek })
@@ -106,8 +133,99 @@ function open(id: string) {
   uni.navigateTo({ url: `/subpackages/pregnancy/stage-detail?id=${id}` as '/subpackages/pregnancy/stage-detail' })
 }
 
+async function syncCloudReminders(requestAuth: boolean) {
+  const reminders = collectAllCloudReminders(todayStr, profile.value, currentLocale.value)
+  if (!subscribed.value && requestAuth) {
+    const auth = await requestPregnancySubscribe()
+    if (auth !== 'accepted') {
+      uni.showToast({ icon: 'none', title: t(`pregnancy.reminder.result.${auth}`) })
+      return
+    }
+    const res = await callCloud('subscribe', profile.value, reminders)
+    if (res.status === 'ok') {
+      saveSubscribeResult('accepted')
+      subscribed.value = true
+      uni.showToast({ icon: 'none', title: t('pregnancy.checkups.remindSynced') })
+    }
+    else {
+      uni.showToast({ icon: 'none', title: t(`pregnancy.reminder.cloud.${res.status === 'full' ? 'error' : res.status}`) })
+    }
+    return
+  }
+  if (subscribed.value)
+    void syncCalendarTodos('update', profile.value, reminders)
+}
+
 function onToggleCheckup(id: string) {
+  const hadRemind = Boolean(checkupRecords.value[id]?.remind)
   doneCheckupIds.value = toggleCheckup(id)
+  if (hadRemind)
+    void syncCloudReminders(false)
+}
+
+function onToggleCheckupRemind(id: string, estDate: string | null) {
+  const current = checkupRecords.value[id] || {}
+  const willEnable = !current.remind
+  if (willEnable && !current.visitDate && !estDate) {
+    uni.showToast({ icon: 'none', title: t('pregnancy.checkups.remindNeedDate') })
+    return
+  }
+  checkupRecords.value = toggleCheckupRemind(id)
+  if (willEnable) {
+    void syncCloudReminders(true)
+  }
+  else {
+    uni.showToast({ icon: 'none', title: t('pregnancy.checkups.remindOff') })
+    void syncCloudReminders(false)
+  }
+}
+
+const pendingRemoveCheckupId = ref<string | null>(null)
+const deleteCheckupDialogOpen = ref(false)
+
+function onRemoveCheckup(id: string) {
+  pendingRemoveCheckupId.value = id
+  deleteCheckupDialogOpen.value = true
+}
+
+function confirmRemoveCheckup() {
+  const id = pendingRemoveCheckupId.value
+  if (!id)
+    return
+  const hadRemind = Boolean(checkupRecords.value[id]?.remind)
+  checkupOverrides.value = removeCheckup(id)
+  doneCheckupIds.value = getDoneCheckupIds()
+  checkupRecords.value = getCheckupRecords()
+  pendingRemoveCheckupId.value = null
+  if (hadRemind)
+    void syncCloudReminders(false)
+}
+
+function openAddCheckupDrawer() {
+  newCheckupTitle.value = ''
+  newCheckupWeek.value = String(currentWeek.value ?? 20)
+  newCheckupDetail.value = ''
+  newCheckupFasting.value = false
+  newCheckupKey.value = false
+  addCheckupOpen.value = true
+}
+
+function submitNewCheckup() {
+  const title = newCheckupTitle.value.trim()
+  if (!title) {
+    uni.showToast({ icon: 'none', title: t('pregnancy.checkups.needName') })
+    return
+  }
+  const weekNum = Math.max(0, Math.min(42, Number.parseInt(newCheckupWeek.value, 10) || 20))
+  checkupOverrides.value = addCustomCheckup({
+    startWeek: weekNum,
+    endWeek: weekNum,
+    title,
+    detail: newCheckupDetail.value.trim(),
+    fasting: newCheckupFasting.value,
+    keyCheckup: newCheckupKey.value,
+  })
+  addCheckupOpen.value = false
 }
 
 function openRecordDrawer(id: string, title: string) {
@@ -119,39 +237,107 @@ function openRecordDrawer(id: string, title: string) {
   draftSugar.value = existing.bloodSugar || ''
   draftHeart.value = existing.fetalHeart || ''
   draftNote.value = existing.note || ''
+  draftAttachments.value = Array.isArray(existing.attachments) ? [...existing.attachments] : []
+  draftRemind.value = Boolean(existing.remind)
   recordDrawerOpen.value = true
 }
 
-function onVisitDateChange(e: any) {
-  draftVisitDate.value = e.detail.value
+function persistFileIfSupported(tempPath: string): Promise<string> {
+  return new Promise((resolve) => {
+    // #ifdef MP-WEIXIN
+    const saveFile = (uni as any).saveFile
+    if (typeof saveFile === 'function') {
+      saveFile({
+        tempFilePath: tempPath,
+        success: (res: any) => resolve(res?.savedFilePath || tempPath),
+        fail: () => resolve(tempPath),
+      })
+      return
+    }
+    // #endif
+    resolve(tempPath)
+  })
+}
+
+function chooseAttachments() {
+  const remaining = 9 - draftAttachments.value.length
+  if (remaining <= 0) {
+    uni.showToast({ icon: 'none', title: t('pregnancy.checkups.photoLimit') })
+    return
+  }
+  uni.chooseImage({
+    count: remaining,
+    sourceType: ['album', 'camera'],
+    success: async (res) => {
+      const paths = Array.isArray(res.tempFilePaths) ? res.tempFilePaths : [res.tempFilePaths]
+      for (const path of paths) {
+        if (typeof path === 'string' && draftAttachments.value.length < 9) {
+          const saved = await persistFileIfSupported(path)
+          draftAttachments.value.push(saved)
+        }
+      }
+    },
+  })
+}
+
+function previewAttachments(urls: string[], current?: string) {
+  if (!urls.length)
+    return
+  uni.previewImage({
+    urls,
+    current: current || urls[0],
+  })
+}
+
+function removeDraftAttachment(index: number) {
+  draftAttachments.value.splice(index, 1)
 }
 
 function submitRecord() {
   if (!editingCheckupId.value)
     return
+  const item = effectiveCheckups.value.find(c => c.id === editingCheckupId.value)
+  const estDate = item && profile.value ? getWeekStartDate(profile.value, item.startWeek) : null
+  if (draftRemind.value && !draftVisitDate.value && !estDate) {
+    uni.showToast({ icon: 'none', title: t('pregnancy.checkups.remindNeedDate') })
+    return
+  }
+  const hadRemind = Boolean(checkupRecords.value[editingCheckupId.value]?.remind)
   checkupRecords.value = saveCheckupRecord(editingCheckupId.value, {
     visitDate: draftVisitDate.value,
     bloodPressure: draftBp.value,
     bloodSugar: draftSugar.value,
     fetalHeart: draftHeart.value,
     note: draftNote.value,
+    attachments: draftAttachments.value,
+    remind: draftRemind.value,
   })
   recordDrawerOpen.value = false
   uni.showToast({ icon: 'none', title: t('pregnancy.checkups.savedRecordToast') })
+  if (draftRemind.value)
+    void syncCloudReminders(true)
+  else if (hadRemind)
+    void syncCloudReminders(false)
 }
 
 function onClearRecord() {
   if (!editingCheckupId.value)
     return
+  const hadRemind = Boolean(checkupRecords.value[editingCheckupId.value]?.remind)
   checkupRecords.value = clearCheckupRecord(editingCheckupId.value)
   recordDrawerOpen.value = false
+  if (hadRemind)
+    void syncCloudReminders(false)
 }
 
 function syncData() {
   profile.value = getProfile()
   doneIds.value = getDoneTodoIds()
+  todoOverrides.value = getStageTodoOverrides()
   doneCheckupIds.value = getDoneCheckupIds()
+  checkupOverrides.value = getCheckupOverrides()
   checkupRecords.value = getCheckupRecords()
+  subscribed.value = getSubscribeState()?.lastResult === 'accepted'
 }
 
 onLoad((query) => {
@@ -260,21 +446,27 @@ onShow(syncData)
         </view>
       </template>
 
-      <!-- Tab 2：超全 17 次产检时间表 -->
+      <!-- Tab 2：产检时间表 -->
       <template v-else-if="activeTab === 'checkups'">
         <view class="jn-card summary-card">
-          <view class="flex items-center justify-between">
+          <view class="flex items-center justify-between gap-[12rpx]">
             <view>
               <text class="jn-text-primary block text-[28rpx] font-bold">
                 {{ t('pregnancy.checkups.summaryTitle') }}
               </text>
               <text class="jn-text-secondary mt-[4rpx] block text-[22rpx]">
-                {{ t('pregnancy.tools.checkupsDone', { done: checkupDoneCount, total: CHECKUP_SCHEDULE.length }) }}
+                {{ t('pregnancy.tools.checkupsDone', { done: checkupDoneCount, total: effectiveCheckups.length }) }}
               </text>
             </view>
-            <text class="summary-pct">
-              {{ checkupPercent }}%
-            </text>
+            <view class="flex items-center gap-[14rpx]">
+              <text class="summary-pct">
+                {{ checkupPercent }}%
+              </text>
+              <view class="add-checkup-btn" @click="openAddCheckupDrawer">
+                <view class="i-carbon-add h-[24rpx] w-[24rpx]" />
+                <text>{{ t('pregnancy.checkups.addBtn') }}</text>
+              </view>
+            </view>
           </view>
           <view class="bar mt-[16rpx]">
             <view class="bar__fill" :style="{ width: `${checkupPercent}%` }" />
@@ -316,11 +508,14 @@ onShow(syncData)
               <text v-if="row.item.keyCheckup" class="key-tag">
                 {{ t('pregnancy.checkups.keyTag') }}
               </text>
+              <text v-if="row.item.custom" class="custom-tag">
+                {{ t('pregnancy.checkups.customTag') }}
+              </text>
             </view>
             <text class="jn-text-primary mt-[10rpx] block text-[27rpx] font-bold" :class="{ 'todo__text--done': row.done }">
               {{ row.item.title }}
             </text>
-            <text class="jn-text-secondary mt-[4rpx] block text-[23rpx] leading-[1.5]">
+            <text v-if="row.item.detail" class="jn-text-secondary mt-[4rpx] block text-[23rpx] leading-[1.5]">
               {{ row.item.detail }}
             </text>
             <text v-if="row.estDate" class="jn-text-tertiary mt-[6rpx] block text-[21rpx]">
@@ -339,14 +534,33 @@ onShow(syncData)
               <text v-if="row.record.fetalHeart" class="rec-pill">
                 {{ t('pregnancy.checkups.heartShort', { v: row.record.fetalHeart }) }}
               </text>
+              <text
+                v-if="row.record.attachments?.length"
+                class="rec-pill"
+                @click.stop="previewAttachments(row.record.attachments)"
+              >
+                {{ t('pregnancy.checkups.attachmentsCount', { n: row.record.attachments.length }) }}
+              </text>
             </view>
             <text v-if="row.record?.note" class="jn-text-secondary mt-[6rpx] block text-[21rpx]">
               {{ row.record.note }}
             </text>
-            <view class="mt-[12rpx]">
+            <view class="mt-[12rpx] flex items-center justify-between">
               <text class="record-btn" @click.stop="openRecordDrawer(row.item.id, row.item.title)">
                 {{ t('pregnancy.checkups.recordBtn') }}
               </text>
+              <view class="flex items-center gap-[10rpx]">
+                <view
+                  class="icon-action"
+                  :class="{ 'is-on': row.record?.remind && !row.done }"
+                  @click.stop="onToggleCheckupRemind(row.item.id, row.estDate)"
+                >
+                  <view class="i-carbon-notification h-[26rpx] w-[26rpx]" />
+                </view>
+                <view class="icon-action" @click.stop="onRemoveCheckup(row.item.id)">
+                  <view class="i-carbon-trash-can h-[26rpx] w-[26rpx]" />
+                </view>
+              </view>
             </view>
           </view>
         </view>
@@ -408,70 +622,101 @@ onShow(syncData)
       <PregnancyTabBar active="stages" />
     </JnPageLayout>
 
+    <!-- 产检指标与附件抽屉 -->
     <JnDrawer
       v-model="recordDrawerOpen"
       position="bottom"
-      height="72vh"
+      height="82vh"
       :title="`${t('pregnancy.checkups.recordTitle')} · ${editingCheckupTitle}`"
       :z-index="2005"
     >
       <view class="record-sheet">
-        <picker mode="date" :value="draftVisitDate" @change="onVisitDateChange">
-          <view class="rec-field">
-            <text class="jn-text-secondary text-[24rpx]">
-              {{ t('pregnancy.checkups.visitDate') }}
-            </text>
-            <text class="jn-text-primary text-[25rpx] font-semibold">
-              {{ draftVisitDate || t('pregnancy.checkups.visitDatePlaceholder') }}
-            </text>
-          </view>
-        </picker>
-
-        <view class="rec-field mt-[12rpx]">
-          <text class="jn-text-secondary text-[24rpx]">
-            {{ t('pregnancy.checkups.bpLabel') }}
-          </text>
-          <input
-            v-model="draftBp"
-            class="rec-input"
-            :placeholder="t('pregnancy.checkups.bpPlaceholder')"
-            placeholder-class="jn-text-tertiary"
-          >
-        </view>
-
-        <view class="rec-field mt-[12rpx]">
-          <text class="jn-text-secondary text-[24rpx]">
-            {{ t('pregnancy.checkups.sugarLabel') }}
-          </text>
-          <input
-            v-model="draftSugar"
-            class="rec-input"
-            :placeholder="t('pregnancy.checkups.sugarPlaceholder')"
-            placeholder-class="jn-text-tertiary"
-          >
-        </view>
-
-        <view class="rec-field mt-[12rpx]">
-          <text class="jn-text-secondary text-[24rpx]">
-            {{ t('pregnancy.checkups.fetalHeartLabel') }}
-          </text>
-          <input
-            v-model="draftHeart"
-            class="rec-input"
-            :placeholder="t('pregnancy.checkups.fetalHeartPlaceholder')"
-            placeholder-class="jn-text-tertiary"
-          >
-        </view>
-
-        <textarea
-          v-model="draftNote"
-          class="rec-note mt-[12rpx]"
-          :maxlength="300"
-          :placeholder="t('pregnancy.checkups.notePlaceholder')"
-          placeholder-class="jn-text-tertiary"
+        <uni-datetime-picker
+          v-model="draftVisitDate"
+          type="date"
+          :placeholder="t('pregnancy.checkups.visitDatePlaceholder')"
+          :clear-icon="false"
         />
 
-        <view class="mt-[20rpx] flex gap-[14rpx]">
+        <view class="rec-field mt-[12rpx]">
+          <text class="jn-text-secondary text-[24rpx]">
+            {{ t('pregnancy.checkups.remindToggle') }}
+          </text>
+          <view
+            class="remind-toggle"
+            :class="{ 'is-active': draftRemind }"
+            @click="draftRemind = !draftRemind"
+          >
+            <view class="i-carbon-notification h-[22rpx] w-[22rpx]" />
+            <text>{{ draftRemind ? t('pregnancy.stages.current') : 'OFF' }}</text>
+          </view>
+        </view>
+
+        <view class="mt-[12rpx]">
+          <uni-easyinput
+            v-model="draftBp"
+            :placeholder="`${t('pregnancy.checkups.bpLabel')} · ${t('pregnancy.checkups.bpPlaceholder')}`"
+            :clearable="false"
+          />
+        </view>
+
+        <view class="mt-[12rpx]">
+          <uni-easyinput
+            v-model="draftSugar"
+            :placeholder="`${t('pregnancy.checkups.sugarLabel')} · ${t('pregnancy.checkups.sugarPlaceholder')}`"
+            :clearable="false"
+          />
+        </view>
+
+        <view class="mt-[12rpx]">
+          <uni-easyinput
+            v-model="draftHeart"
+            :placeholder="`${t('pregnancy.checkups.fetalHeartLabel')} · ${t('pregnancy.checkups.fetalHeartPlaceholder')}`"
+            :clearable="false"
+          />
+        </view>
+
+        <view class="mt-[12rpx]">
+          <uni-easyinput
+            v-model="draftNote"
+            type="textarea"
+            :maxlength="300"
+            :placeholder="t('pregnancy.checkups.notePlaceholder')"
+            :clearable="false"
+          />
+        </view>
+
+        <!-- 附件上传 -->
+        <view class="mt-[16rpx]">
+          <text class="jn-text-secondary mb-[10rpx] block text-[23rpx] font-semibold">
+            {{ t('pregnancy.checkups.attachmentsLabel') }} ({{ draftAttachments.length }}/9)
+          </text>
+          <view class="attach-grid">
+            <view
+              v-for="(url, idx) in draftAttachments"
+              :key="`${url}-${idx}`"
+              class="attach-item"
+              @click="previewAttachments(draftAttachments, url)"
+            >
+              <image class="attach-img" :src="url" mode="aspectFill" />
+              <view class="attach-del" @click.stop="removeDraftAttachment(idx)">
+                <view class="i-carbon-close h-[20rpx] w-[20rpx]" />
+              </view>
+            </view>
+            <view
+              v-if="draftAttachments.length < 9"
+              class="attach-add"
+              @click="chooseAttachments"
+            >
+              <view class="i-carbon-camera h-[36rpx] w-[36rpx]" />
+              <text class="mt-[6rpx] text-[19rpx]">
+                {{ t('pregnancy.checkups.addPhoto') }}
+              </text>
+            </view>
+          </view>
+        </view>
+
+        <view class="mt-[22rpx] flex gap-[14rpx]">
           <view class="rec-btn rec-btn--ghost flex-1" @click="onClearRecord">
             {{ t('pregnancy.checkups.clearRecord') }}
           </view>
@@ -481,6 +726,82 @@ onShow(syncData)
         </view>
       </view>
     </JnDrawer>
+
+    <!-- 新增自定义产检抽屉 -->
+    <JnDrawer
+      v-model="addCheckupOpen"
+      position="bottom"
+      height="66vh"
+      :title="t('pregnancy.checkups.addTitle')"
+      :z-index="2005"
+    >
+      <view class="record-sheet">
+        <view>
+          <uni-easyinput
+            v-model="newCheckupTitle"
+            :placeholder="`${t('pregnancy.checkups.nameLabel')} · ${t('pregnancy.checkups.namePlaceholder')}`"
+            :clearable="false"
+          />
+        </view>
+
+        <view class="mt-[12rpx]">
+          <uni-easyinput
+            v-model="newCheckupWeek"
+            type="number"
+            :placeholder="t('pregnancy.checkups.weekLabel')"
+            :clearable="false"
+          />
+        </view>
+
+        <view class="mt-[12rpx]">
+          <uni-easyinput
+            v-model="newCheckupDetail"
+            type="textarea"
+            :maxlength="200"
+            :placeholder="t('pregnancy.checkups.detailPlaceholder')"
+            :clearable="false"
+          />
+        </view>
+
+        <view class="mt-[14rpx] flex gap-[12rpx]">
+          <text
+            class="chip"
+            :class="{ 'chip--on': newCheckupFasting }"
+            @click="newCheckupFasting = !newCheckupFasting"
+          >
+            {{ t('pregnancy.checkups.fastingLabel') }}
+          </text>
+          <text
+            class="chip"
+            :class="{ 'chip--on': newCheckupKey }"
+            @click="newCheckupKey = !newCheckupKey"
+          >
+            {{ t('pregnancy.checkups.keyLabel') }}
+          </text>
+        </view>
+
+        <view class="mt-[24rpx] flex gap-[14rpx]">
+          <view class="rec-btn rec-btn--ghost flex-1" @click="addCheckupOpen = false">
+            {{ t('pregnancy.setup.cancel') }}
+          </view>
+          <view class="rec-btn flex-1" @click="submitNewCheckup">
+            {{ t('pregnancy.setup.save') }}
+          </view>
+        </view>
+      </view>
+    </JnDrawer>
+
+    <JnDialog
+      v-model="deleteCheckupDialogOpen"
+      :title="t('common.confirm')"
+      :cancel-text="t('common.cancel')"
+      :confirm-text="t('common.confirm')"
+      @confirm="confirmRemoveCheckup"
+    >
+      <text class="jn-text-secondary text-[25rpx] leading-[1.6]">
+        {{ t('pregnancy.checkups.deleteConfirm') }}
+      </text>
+    </JnDialog>
   </view>
 </template>
 
@@ -520,6 +841,18 @@ onShow(syncData)
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--jn-color-primary);
+}
+
+.add-checkup-btn {
+  display: inline-flex;
+  gap: 4rpx;
+  align-items: center;
+  padding: 8rpx 16rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--jn-color-text-inverse);
+  background: var(--jn-color-primary);
+  border-radius: 999rpx;
 }
 
 .bar {
@@ -640,14 +973,10 @@ onShow(syncData)
   gap: 16rpx;
   align-items: flex-start;
   padding: 22rpx;
-
-  &:active {
-    opacity: 0.88;
-  }
 }
 
 .checkup-card--done {
-  opacity: 0.78;
+  opacity: 0.8;
 }
 
 .weekly-card {
@@ -670,6 +999,15 @@ onShow(syncData)
   font-weight: 600;
   color: var(--jn-color-primary);
   background: var(--jn-color-primary-soft);
+  border-radius: 999rpx;
+}
+
+.custom-tag {
+  padding: 4rpx 12rpx;
+  font-size: 19rpx;
+  font-weight: 600;
+  color: var(--jn-color-text-secondary);
+  background: var(--jn-color-surface-muted);
   border-radius: 999rpx;
 }
 
@@ -766,6 +1104,17 @@ onShow(syncData)
   border-radius: 999rpx;
 }
 
+.icon-action {
+  padding: 6rpx;
+  color: var(--jn-color-text-tertiary);
+  opacity: 0.6;
+
+  &.is-on {
+    color: var(--jn-color-primary);
+    opacity: 1;
+  }
+}
+
 .record-sheet {
   padding-bottom: 32rpx;
 }
@@ -780,6 +1129,23 @@ onShow(syncData)
   border-radius: 18rpx;
 }
 
+.remind-toggle {
+  display: inline-flex;
+  gap: 6rpx;
+  align-items: center;
+  padding: 6rpx 16rpx;
+  font-size: 21rpx;
+  color: var(--jn-color-text-secondary);
+  background: var(--jn-color-surface-solid);
+  border-radius: 999rpx;
+
+  &.is-active {
+    font-weight: 600;
+    color: var(--jn-color-text-inverse);
+    background: var(--jn-color-primary);
+  }
+}
+
 .rec-input {
   flex: 1;
   min-width: 0;
@@ -791,12 +1157,57 @@ onShow(syncData)
 .rec-note {
   box-sizing: border-box;
   width: 100%;
-  height: 150rpx;
+  height: 140rpx;
   padding: 18rpx 22rpx;
   font-size: 24rpx;
   color: var(--jn-color-text-primary);
   background: var(--jn-color-surface-muted);
   border-radius: 18rpx;
+}
+
+.attach-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12rpx;
+}
+
+.attach-item {
+  position: relative;
+  height: 168rpx;
+  overflow: hidden;
+  background: var(--jn-color-surface-muted);
+  border-radius: 16rpx;
+}
+
+.attach-img {
+  width: 100%;
+  height: 100%;
+}
+
+.attach-del {
+  position: absolute;
+  top: 8rpx;
+  right: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  color: var(--jn-color-text-inverse);
+  background: var(--jn-color-overlay);
+  border-radius: 50%;
+}
+
+.attach-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 168rpx;
+  color: var(--jn-color-text-tertiary);
+  background: var(--jn-color-surface-muted);
+  border: 2rpx dashed var(--jn-color-border);
+  border-radius: 16rpx;
 }
 
 .rec-btn {

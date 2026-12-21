@@ -75,14 +75,14 @@ function toggleTimer() {
   clearTimer()
 }
 
+const clearDialogOpen = ref(false)
+
 function onClear() {
-  uni.showModal({
-    content: t('pregnancy.contraction.clearConfirm'),
-    success: (res) => {
-      if (res.confirm)
-        records.value = clearContractions()
-    },
-  })
+  clearDialogOpen.value = true
+}
+
+function confirmClear() {
+  records.value = clearContractions()
 }
 
 onShow(() => {
@@ -190,6 +190,18 @@ onUnload(clearTimer)
         </view>
       </view>
     </JnPageLayout>
+
+    <JnDialog
+      v-model="clearDialogOpen"
+      :title="t('common.confirm')"
+      :cancel-text="t('common.cancel')"
+      :confirm-text="t('common.confirm')"
+      @confirm="confirmClear"
+    >
+      <text class="jn-text-secondary text-[25rpx] leading-[1.6]">
+        {{ t('pregnancy.contraction.clearConfirm') }}
+      </text>
+    </JnDialog>
   </view>
 </template>
 

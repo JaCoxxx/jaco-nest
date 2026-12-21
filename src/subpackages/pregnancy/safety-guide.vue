@@ -40,20 +40,13 @@ const filtered = computed(() => filterSafetyItems(SAFETY_GUIDE_ITEMS, {
     >
       <!-- 搜索与筛选 -->
       <view class="jn-card filter-card">
-        <view class="search-box">
-          <view class="i-carbon-search jn-text-tertiary h-[30rpx] w-[30rpx] shrink-0" />
-          <input
-            v-model="query"
-            class="search-input"
-            :placeholder="t('pregnancy.safety.searchPlaceholder')"
-            placeholder-class="jn-text-tertiary"
-          >
-          <view
-            v-if="query"
-            class="i-carbon-close jn-text-tertiary h-[28rpx] w-[28rpx] shrink-0"
-            @click="query = ''"
-          />
-        </view>
+        <uni-search-bar
+          v-model="query"
+          :placeholder="t('pregnancy.safety.searchPlaceholder')"
+          cancel-button="none"
+          :radius="20"
+          @clear="query = ''"
+        />
 
         <view class="chip-row mt-[16rpx]">
           <text class="chip" :class="{ 'chip--on': activeCategory === 'all' }" @click="activeCategory = 'all'">
@@ -121,24 +114,7 @@ const filtered = computed(() => filterSafetyItems(SAFETY_GUIDE_ITEMS, {
 
 <style lang="scss" scoped>
 .filter-card {
-  padding: 22rpx 24rpx;
-}
-
-.search-box {
-  display: flex;
-  gap: 12rpx;
-  align-items: center;
-  height: 74rpx;
-  padding: 0 20rpx;
-  background: var(--jn-color-surface-muted);
-  border-radius: 999rpx;
-}
-
-.search-input {
-  flex: 1;
-  min-width: 0;
-  font-size: 25rpx;
-  color: var(--jn-color-text-primary);
+  padding: 18rpx 20rpx 22rpx;
 }
 
 .chip-row {

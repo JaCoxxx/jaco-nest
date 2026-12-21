@@ -128,19 +128,21 @@ onShow(() => {
 
       <!-- 快速添加自定义物品 -->
       <view class="jn-card add-card">
-        <view class="flex gap-[12rpx]">
-          <input
-            v-model="newName"
-            class="add-input flex-1"
-            :placeholder="t('pregnancy.bag.addPlaceholder')"
-            placeholder-class="jn-text-tertiary"
-          >
-          <input
-            v-model="newQty"
-            class="add-input qty-input"
-            :placeholder="t('pregnancy.bag.qtyPlaceholder')"
-            placeholder-class="jn-text-tertiary"
-          >
+        <view class="flex items-center gap-[12rpx]">
+          <view class="min-w-0 flex-1">
+            <uni-easyinput
+              v-model="newName"
+              :placeholder="t('pregnancy.bag.addPlaceholder')"
+              :clearable="false"
+            />
+          </view>
+          <view class="qty-wrap">
+            <uni-easyinput
+              v-model="newQty"
+              :placeholder="t('pregnancy.bag.qtyPlaceholder')"
+              :clearable="false"
+            />
+          </view>
           <view class="add-btn" @click="onAdd">
             {{ t('pregnancy.bag.addBtn') }}
           </view>
@@ -234,17 +236,9 @@ onShow(() => {
   background: var(--jn-color-primary);
 }
 
-.add-input {
-  height: 70rpx;
-  padding: 0 20rpx;
-  font-size: 24rpx;
-  color: var(--jn-color-text-primary);
-  background: var(--jn-color-surface-muted);
-  border-radius: 16rpx;
-}
-
-.qty-input {
-  width: 140rpx;
+.qty-wrap {
+  flex-shrink: 0;
+  width: 170rpx;
 }
 
 .add-btn {
@@ -252,6 +246,7 @@ onShow(() => {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  height: 70rpx;
   padding: 0 24rpx;
   font-size: 24rpx;
   font-weight: 600;

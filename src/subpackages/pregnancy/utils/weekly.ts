@@ -44,7 +44,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 3,
     milestone: { zh: '精卵结合形成受精卵，开始细胞分裂', en: 'Fertilization happens and rapid cell division begins' },
-    fruit: { zh: '针尖大小', en: 'Pinhead' },
+    fruit: { zh: '小米粒', en: 'Millet grain' },
     tips: [
       { zh: '远离烟酒，不吃生食与生鱼片', en: 'Avoid smoking, alcohol, and raw foods such as sashimi' },
       { zh: '不泡高温温泉或蒸桑拿，避免剧烈运动', en: 'Skip hot tubs, saunas, and high-intensity workouts' },
@@ -54,7 +54,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 4,
     milestone: { zh: '受精卵开始着床，部分人可测出早孕阳性', en: 'The blastocyst implants; home tests may start turning positive' },
-    fruit: { zh: '罂粟籽', en: 'Poppy seed' },
+    fruit: { zh: '芝麻粒', en: 'Sesame seed' },
     tips: [
       { zh: '用早孕试纸验孕，必要时到医院抽血确认怀孕', en: 'Take a home test and confirm with a blood test if needed' },
       { zh: '不擅自吃药、不做 CT/X 光、不烫发染发', en: 'Avoid unprescribed drugs, CT/X-rays, perms, and hair dye' },
@@ -64,7 +64,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 5,
     milestone: { zh: '胚胎与胎盘雏形开始发育，神经管形成中', en: 'The embryo and early placenta form; the neural tube develops' },
-    fruit: { zh: '芝麻粒', en: 'Sesame seed' },
+    fruit: { zh: '绿豆', en: 'Mung bean' },
     tips: [
       { zh: '按需抽血查 HCG 与孕酮变化情况', en: 'Check blood HCG and progesterone trends if advised' },
       { zh: '避免大幅度弯腰、搬重物及重体力劳动', en: 'Avoid heavy lifting and strenuous bending' },
@@ -74,7 +74,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 6,
     milestone: { zh: '原始心管开始搏动，心脏与大脑加速发育', en: 'The primitive heart tube begins beating; heart and brain grow quickly' },
-    fruit: { zh: '扁豆粒', en: 'Lentil' },
+    fruit: { zh: '红豆', en: 'Red bean' },
     tips: [
       { zh: '预约 B 超确认宫内妊娠及胎心胎芽', en: 'Schedule an ultrasound to confirm intrauterine pregnancy and heartbeat' },
       { zh: '孕吐明显可少量多餐，备苏打饼干或柠檬水缓解', en: 'Ease nausea with small frequent meals, crackers, or lemon water' },
@@ -94,7 +94,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 8,
     milestone: { zh: '大脑迅速发育，B 超通常可见明显胎心搏动', en: 'The brain grows rapidly; a steady heartbeat is visible on ultrasound' },
-    fruit: { zh: '树莓', en: 'Raspberry' },
+    fruit: { zh: '樱桃', en: 'Cherry' },
     tips: [
       { zh: '若尚未做 B 超，本周可确认胎心搏动', en: 'Confirm the heartbeat via ultrasound if not done yet' },
       { zh: '孕反严重不强迫进食，能吃什么就先少量吃', en: 'Don’t force food during heavy nausea; eat what stays down' },
@@ -114,7 +114,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 10,
     milestone: { zh: '胃部等消化器官开始发育，主要器官基本成形', en: 'Digestive organs begin developing; major organs are formed' },
-    fruit: { zh: '金橘', en: 'Kumquat' },
+    fruit: { zh: '草莓', en: 'Strawberry' },
     tips: [
       { zh: '每天可适量吃 2–3 个核桃等坚果，每周 1–2 次低汞鱼类', en: 'Enjoy a handful of nuts daily and low-mercury fish 1–2 times a week' },
       { zh: '护肤品注意避开维 A 酸、视黄醇、高浓度水杨酸等成分', en: 'Avoid retinoids and high-strength salicylic acid in skincare' },
@@ -124,7 +124,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 11,
     milestone: { zh: '初具人形，手指脚趾逐步分离', en: 'Looks distinctly human; fingers and toes separate' },
-    fruit: { zh: '无花果', en: 'Fig' },
+    fruit: { zh: '圣女果', en: 'Cherry tomato' },
     tips: [
       { zh: '孕吐开始逐步减轻，注意均衡饮食补充优质蛋白', en: 'Nausea often eases; focus on balanced protein-rich meals' },
       { zh: '若出现腿抽筋，可咨询医生适当补钙', en: 'Ask your doctor about calcium if leg cramps appear' },
@@ -134,7 +134,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 12,
     milestone: { zh: '面部轮廓更清晰，进入 NT 检查关键期', en: 'Facial features sharpen; key window for the NT ultrasound' },
-    fruit: { zh: '青柠', en: 'Lime' },
+    fruit: { zh: '李子', en: 'Plum' },
     tips: [
       { zh: '在 11–13⁺⁶ 周完成 NT 超声与建档建册检查', en: 'Complete the NT scan and hospital registration (11–13+6 weeks)' },
       { zh: '提前了解四维大排畸的医院预约时间', en: 'Check booking lead times for the mid-pregnancy anatomy scan' },
@@ -174,7 +174,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 16,
     milestone: { zh: '指甲长出，部分敏感的准妈妈开始感到轻微胎动', en: 'Fingernails appear; some mothers begin feeling faint flutters' },
-    fruit: { zh: '牛油果', en: 'Avocado' },
+    fruit: { zh: '橙子', en: 'Orange' },
     tips: [
       { zh: '按预约完成唐氏筛查或无创 DNA（遵医嘱）', en: 'Complete Down syndrome screening or NIPT as advised' },
       { zh: '钙与 DHA 需求增加，可适当多吃深海低汞鱼和奶制品', en: 'Boost calcium and DHA via dairy and low-mercury fish' },
@@ -194,7 +194,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 18,
     milestone: { zh: '宝宝开始打嗝，听觉系统逐步发育', en: 'Baby may hiccup as the hearing system keeps developing' },
-    fruit: { zh: '彩椒', en: 'Bell pepper' },
+    fruit: { zh: '猕猴桃', en: 'Kiwi' },
     tips: [
       { zh: '外出注意物理防晒，减少孕期色斑加重', en: 'Use sun protection outdoors to minimize pigmentation' },
       { zh: '白天多喝水，临睡前适度减少饮水以减轻起夜', en: 'Hydrate during the day and taper off right before bed' },
@@ -234,7 +234,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 22,
     milestone: { zh: '进入四维大排畸黄金窗口，五官更立体', en: 'Ideal window for the detailed anatomy scan; features sharpen' },
-    fruit: { zh: '木瓜', en: 'Papaya' },
+    fruit: { zh: '芒果', en: 'Mango' },
     tips: [
       { zh: '20–24 周完成系统超声（大排畸），耗时较长可带小零食', en: 'Complete the anatomy scan (20–24 w); bring a light snack' },
       { zh: '适度晒太阳促进维生素 D 合成与钙吸收', en: 'Get gentle sunlight to support vitamin D and calcium absorption' },
@@ -264,7 +264,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 25,
     milestone: { zh: '皮下脂肪继续增厚，皮肤逐渐变得饱满', en: 'More fat develops under the skin, filling out baby’s frame' },
-    fruit: { zh: '萝卜', en: 'Rutabaga' },
+    fruit: { zh: '火龙果', en: 'Dragon fruit' },
     tips: [
       { zh: '留意产检血压变化，少吃易胀气和过于油腻的食物', en: 'Monitor blood pressure and avoid greasy or gas-inducing meals' },
       { zh: '两餐之间可适量加一份低糖水果或无糖酸奶', en: 'Add a light snack like low-sugar fruit or plain yogurt between meals' },
@@ -274,7 +274,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 26,
     milestone: { zh: '宝宝开始尝试睁开眼睛，肺部气囊逐步发育', en: 'Eyes begin opening; tiny air sacs in the lungs develop' },
-    fruit: { zh: '紫甘蓝', en: 'Scallion' },
+    fruit: { zh: '红薯', en: 'Sweet potato' },
     tips: [
       { zh: '可能分泌少量初乳，温水清洁即可，不要用力挤压', en: 'A little colostrum is normal; rinse gently and do not squeeze' },
       { zh: '偶尔下腹短暂刺痛多为韧带牵拉，休息后缓解无需焦虑', en: 'Brief twinges are often round ligament pain; rest if uncomfortable' },
@@ -304,7 +304,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 29,
     milestone: { zh: '骨骼发育更趋成熟，宝宝在宫内更加强壮', en: 'Bones keep hardening and baby grows stronger' },
-    fruit: { zh: '西葫芦', en: 'Butternut squash' },
+    fruit: { zh: '小南瓜', en: 'Small pumpkin' },
     tips: [
       { zh: '少食多餐控制体重，避免一次吃得太饱顶住胃部', en: 'Eat smaller meals to avoid feeling overly full' },
       { zh: '避免提拉重物或过度伸展腰腹，以防诱发宫缩', en: 'Avoid heavy lifting or overstretching to prevent contractions' },
@@ -354,7 +354,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 34,
     milestone: { zh: '中枢神经系统与肺部继续成熟', en: 'Central nervous system and lungs continue maturing' },
-    fruit: { zh: '哈密瓜（大）', en: 'Honeydew' },
+    fruit: { zh: '蜜瓜', en: 'Honeydew' },
     tips: [
       { zh: '避免长时间行走，每半小时左右坐下休息一次', en: 'Avoid long walks; sit and rest every 30 minutes' },
       { zh: '若出现手脚心明显瘙痒伴黄疸，及时排查肝内胆汁淤积', en: 'Seek care for persistent itching, especially palms or soles' },
@@ -374,7 +374,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 36,
     milestone: { zh: '各主要器官已基本发育完善，可能逐步入盆', en: 'Major systems are ready; baby may drop into the pelvis' },
-    fruit: { zh: '长生菜', en: 'Romaine lettuce' },
+    fruit: { zh: '大白菜', en: 'Napa cabbage' },
     tips: [
       { zh: '完成 B 族链球菌（GBS）筛查与每周一次胎心监护', en: 'Complete GBS screening and begin weekly fetal monitoring' },
       { zh: '熟悉真假宫缩区别及见红、破水等临产征兆', en: 'Learn true vs. false contractions and key signs of labor' },
@@ -384,7 +384,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 37,
     milestone: { zh: '正式足月啦！宝宝随时准备与你见面', en: 'Full term! Baby is ready to arrive any time' },
-    fruit: { zh: '冬瓜', en: 'Winter melon' },
+    fruit: { zh: '柚子', en: 'Pomelo' },
     tips: [
       { zh: '每周产检一次，通过 B 超确认胎位与分娩方式评估', en: 'Weekly checkups to confirm baby’s position and birth plan' },
       { zh: '确认去医院的路线、车辆与陪产人员联系方式', en: 'Confirm your hospital route, transport, and support contacts' },
@@ -394,7 +394,7 @@ export const WEEKLY_GUIDES: WeeklyGuide[] = [
   {
     week: 38,
     milestone: { zh: '胎儿继续下降入盆，随时可能发动', en: 'Baby settles deeper into the pelvis; labor could begin soon' },
-    fruit: { zh: '大葱束', en: 'Leek' },
+    fruit: { zh: '大南瓜', en: 'Pumpkin' },
     tips: [
       { zh: '提前了解分娩医院的急诊入院与待产流程', en: 'Review your hospital’s labor admission steps' },
       { zh: '不做剧烈运动，保持正常清淡饮食与充足水分', en: 'Skip vigorous workouts; eat lightly and stay hydrated' },

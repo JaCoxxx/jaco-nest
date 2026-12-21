@@ -75,13 +75,15 @@ function handleImport() {
         <text class="jn-text-primary block text-[26rpx] font-bold">
           {{ t('portal.backup.importTitle') }}
         </text>
-        <textarea
-          v-model="importText"
-          class="backup-textarea jn-text-primary mt-[14rpx]"
-          :placeholder="t('portal.backup.importPlaceholder')"
-          placeholder-class="jn-text-tertiary"
-          :maxlength="-1"
-        />
+        <view class="mt-[14rpx]">
+          <uni-easyinput
+            v-model="importText"
+            type="textarea"
+            :placeholder="t('portal.backup.importPlaceholder')"
+            :maxlength="-1"
+            :clearable="false"
+          />
+        </view>
         <view class="jn-btn--secondary backup-btn mt-[18rpx]" @click="handleImport">
           <view class="i-carbon-upload h-[28rpx] w-[28rpx]" />
           <text>{{ t('portal.backup.importBtn') }}</text>
@@ -108,17 +110,5 @@ function handleImport() {
 
 .backup-divider {
   border-top: 1rpx solid var(--jn-color-divider);
-}
-
-.backup-textarea {
-  width: 100%;
-  height: 180rpx;
-  padding: 18rpx;
-  font-size: 22rpx;
-  line-height: 1.5;
-  background: var(--jn-color-surface-muted);
-  border: 1rpx solid var(--jn-color-border);
-  border-radius: var(--jn-radius-control);
-  box-sizing: border-box;
 }
 </style>

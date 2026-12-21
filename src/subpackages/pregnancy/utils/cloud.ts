@@ -1,5 +1,7 @@
 import type { PregnancyProfile } from './calc'
 import { formatDate, resolveLmp } from './calc'
+import { getRemindableTodosForCloud } from './calendar'
+import { getRemindableCheckupsForCloud } from './checkups'
 
 /**
  * 支付宝云服务空间配置，从 Vite 环境变量读取。
@@ -134,4 +136,16 @@ export async function syncCalendarTodos(
   calendarTodos: CloudCalendarTodo[],
 ): Promise<CloudSyncResult> {
   return (await callCloud(action, profile, calendarTodos)).status
+}
+
+/** 汇总所有开启微信提醒的未来/当日日历待办与产检提醒 */
+export function collectAllCloudReminders(
+  todayStr: string,
+  profile: PregnancyProfile | null,
+  locale = 'zh-CN',
+): CloudCalendarTodo[] {
+  return [
+    ...getRemindableTodosForCloud(todayStr),
+    ...getRemindableCheckupsForCloud(todayStr, profile, locale),
+  ]
 }

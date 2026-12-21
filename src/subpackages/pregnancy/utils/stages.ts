@@ -1,3 +1,6 @@
+import type { StageTodoOverrides } from './storage'
+import { getStageTodoOverrides } from './storage'
+
 export type Locale = 'zh-CN' | 'en-US'
 
 interface Bilingual {
@@ -203,4 +206,31 @@ export function localizeStage(stage: PregnancyStage, locale: string): LocalizedS
 
 export function getAllTodoIds(): string[] {
   return PREGNANCY_STAGES.flatMap(s => s.todos.map(t => t.id))
+}
+
+export interface EffectiveStageTodo {
+  id: string
+  text: string
+  custom: boolean
+}
+
+export function getEffectiveStageTodos(
+  stage: LocalizedStage,
+  overrides: StageTodoOverrides = getStageTodoOverrides(),
+): EffectiveStageTodo[] {
+  const preset = stage.todos
+    .filter(item => !overrides.hiddenTodoIds.includes(item.id))
+    .map(item => ({ id: item.id, text: item.text, custom: false }))
+  const custom = overrides.customTodos
+    .filter(item => item.stageId === stage.id)
+    .map(item => ({ id: item.id, text: item.text, custom: true }))
+  return [...preset, ...custom]
+}
+
+export function getEffectiveAllTodoIds(overrides: StageTodoOverrides = getStageTodoOverrides()): string[] {
+  const presetIds = PREGNANCY_STAGES
+    .flatMap(stage => stage.todos.map(todo => todo.id))
+    .filter(id => !overrides.hiddenTodoIds.includes(id))
+  const customIds = overrides.customTodos.map(todo => todo.id)
+  return [...presetIds, ...customIds]
 }

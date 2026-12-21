@@ -2,7 +2,7 @@
 import type { PregnancyProfile } from './utils/calc'
 import type { DailyTodo } from './utils/calendar'
 import type { CheckupRecord } from './utils/checkups'
-import type { JournalEntry } from './utils/storage'
+import type { JournalEntry, StageTodoOverrides } from './utils/storage'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from './utils/calc'
 import {
@@ -10,15 +10,14 @@ import {
   buildMonthGrid,
   getDailyTodos,
   getDaySummary,
-  getRemindableTodosForCloud,
   removeDailyTodo,
   toggleDailyTodo,
   toggleDailyTodoRemind,
 } from './utils/calendar'
 import { getCheckupRecords, localizeCheckup } from './utils/checkups'
-import { callCloud, syncCalendarTodos } from './utils/cloud'
-import { localizeStage } from './utils/stages'
-import { getDoneTodoIds, getJournal, getProfile, toggleTodo } from './utils/storage'
+import { callCloud, collectAllCloudReminders, syncCalendarTodos } from './utils/cloud'
+import { getEffectiveStageTodos, localizeStage } from './utils/stages'
+import { getDoneTodoIds, getJournal, getProfile, getStageTodoOverrides, toggleTodo } from './utils/storage'
 import { getSubscribeState, requestPregnancySubscribe, saveSubscribeResult } from './utils/subscribe'
 
 definePage({
@@ -43,6 +42,7 @@ const checkupRecords = ref<Record<string, CheckupRecord>>({})
 const journalEntries = ref<JournalEntry[]>([])
 const dailyTodos = ref<DailyTodo[]>([])
 const doneStageTodoIds = ref<string[]>([])
+const todoOverrides = ref<StageTodoOverrides>({ customTodos: [], hiddenTodoIds: [] })
 
 const isPastSelectedDate = computed(() => selectedDate.value < todayStr)
 
@@ -81,6 +81,9 @@ const localizedStage = computed(() =>
   selectedSummary.value.stage
     ? localizeStage(selectedSummary.value.stage, currentLocale.value)
     : null,
+)
+const effectiveStageTodos = computed(() =>
+  localizedStage.value ? getEffectiveStageTodos(localizedStage.value, todoOverrides.value) : [],
 )
 
 const localizedCheckups = computed(() =>
@@ -124,7 +127,7 @@ function selectCell(dateStr: string, inMonth: boolean) {
 }
 
 async function syncRemindersWithAuth(requestAuth: boolean) {
-  const todos = getRemindableTodosForCloud(todayStr)
+  const todos = collectAllCloudReminders(todayStr, profile.value, currentLocale.value)
   if (!subscribed.value && requestAuth) {
     const auth = await requestPregnancySubscribe()
     if (auth !== 'accepted') {
@@ -220,6 +223,7 @@ function load() {
   journalEntries.value = getJournal()
   dailyTodos.value = getDailyTodos()
   doneStageTodoIds.value = getDoneTodoIds()
+  todoOverrides.value = getStageTodoOverrides()
   subscribed.value = getSubscribeState()?.lastResult === 'accepted'
 }
 
@@ -342,14 +346,15 @@ onShow(load)
             <text>{{ t('pregnancy.calendar.pushEntry') }}</text>
           </view>
         </view>
-        <view class="mt-[14rpx] flex gap-[12rpx]">
-          <input
-            v-model="newTodoText"
-            class="todo-input flex-1"
-            :placeholder="t('pregnancy.calendar.addPlaceholder')"
-            placeholder-class="jn-text-tertiary"
-            @confirm="onAddTodo"
-          >
+        <view class="mt-[14rpx] flex items-center gap-[12rpx]">
+          <view class="min-w-0 flex-1">
+            <uni-easyinput
+              v-model="newTodoText"
+              :placeholder="t('pregnancy.calendar.addPlaceholder')"
+              :clearable="false"
+              @confirm="onAddTodo"
+            />
+          </view>
           <view class="add-btn" @click="onAddTodo">
             {{ t('pregnancy.calendar.addBtn') }}
           </view>
@@ -443,7 +448,7 @@ onShow(load)
         </text>
         <view class="mt-[8rpx]">
           <view
-            v-for="todo in localizedStage.todos"
+            v-for="todo in effectiveStageTodos"
             :key="todo.id"
             class="todo-row"
             @click="onToggleStageTodo(todo.id)"
@@ -660,20 +665,12 @@ onShow(load)
   background: var(--jn-color-surface-muted);
 }
 
-.todo-input {
-  height: 70rpx;
-  padding: 0 20rpx;
-  font-size: 24rpx;
-  color: var(--jn-color-text-primary);
-  background: var(--jn-color-surface-muted);
-  border-radius: 16rpx;
-}
-
 .add-btn {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  height: 70rpx;
   padding: 0 26rpx;
   font-size: 24rpx;
   font-weight: 600;

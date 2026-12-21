@@ -93,14 +93,18 @@ function onTapKick() {
   })
 }
 
+const pendingDeleteId = ref<string | null>(null)
+const deleteDialogOpen = ref(false)
+
 function remove(id: string) {
-  uni.showModal({
-    content: t('pregnancy.kick.deleteConfirm'),
-    success: (res) => {
-      if (res.confirm)
-        sessions.value = removeKickSession(id)
-    },
-  })
+  pendingDeleteId.value = id
+  deleteDialogOpen.value = true
+}
+
+function confirmRemove() {
+  if (pendingDeleteId.value)
+    sessions.value = removeKickSession(pendingDeleteId.value)
+  pendingDeleteId.value = null
 }
 
 function formatDateTime(ts: number): string {
@@ -222,6 +226,18 @@ onUnload(clearTimer)
         </view>
       </view>
     </JnPageLayout>
+
+    <JnDialog
+      v-model="deleteDialogOpen"
+      :title="t('common.confirm')"
+      :cancel-text="t('common.cancel')"
+      :confirm-text="t('common.confirm')"
+      @confirm="confirmRemove"
+    >
+      <text class="jn-text-secondary text-[25rpx] leading-[1.6]">
+        {{ t('pregnancy.kick.deleteConfirm') }}
+      </text>
+    </JnDialog>
   </view>
 </template>
 

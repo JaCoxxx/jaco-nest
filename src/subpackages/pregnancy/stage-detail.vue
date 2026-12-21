@@ -1,7 +1,14 @@
 <script setup lang="ts">
+import type { StageTodoOverrides } from './utils/storage'
 import { useI18n } from 'vue-i18n'
-import { getStageById, localizeStage } from './utils/stages'
-import { getDoneTodoIds, toggleTodo } from './utils/storage'
+import { getEffectiveStageTodos, getStageById, localizeStage } from './utils/stages'
+import {
+  addCustomStageTodo,
+  getDoneTodoIds,
+  getStageTodoOverrides,
+  removeStageTodo,
+  toggleTodo,
+} from './utils/storage'
 
 definePage({
   layout: false,
@@ -13,20 +20,61 @@ const { currentLocale } = storeToRefs(useLocaleStore())
 
 const stageId = ref('')
 const doneIds = ref<string[]>([])
+const todoOverrides = ref<StageTodoOverrides>({ customTodos: [], hiddenTodoIds: [] })
+const newTodoText = ref('')
+
 const stage = computed(() => {
   const raw = getStageById(stageId.value)
   return raw ? localizeStage(raw, currentLocale.value) : null
 })
-const doneCount = computed(() => stage.value?.todos.filter(i => doneIds.value.includes(i.id)).length ?? 0)
-const totalCount = computed(() => stage.value?.todos.length ?? 0)
+const effectiveTodos = computed(() =>
+  stage.value ? getEffectiveStageTodos(stage.value, todoOverrides.value) : [],
+)
+const doneCount = computed(() => effectiveTodos.value.filter(i => doneIds.value.includes(i.id)).length)
+const totalCount = computed(() => effectiveTodos.value.length)
+
+function syncState() {
+  doneIds.value = getDoneTodoIds()
+  todoOverrides.value = getStageTodoOverrides()
+}
 
 onLoad((query) => {
   stageId.value = typeof query?.id === 'string' ? decodeURIComponent(query.id) : ''
-  doneIds.value = getDoneTodoIds()
+  syncState()
 })
+
+onShow(syncState)
 
 function onToggle(id: string) {
   doneIds.value = toggleTodo(id)
+}
+
+function onAddTodo() {
+  const text = newTodoText.value.trim()
+  if (!text) {
+    uni.showToast({ icon: 'none', title: t('pregnancy.detail.needTodoText') })
+    return
+  }
+  if (!stageId.value)
+    return
+  todoOverrides.value = addCustomStageTodo(stageId.value, text)
+  newTodoText.value = ''
+}
+
+const pendingRemoveTodoId = ref<string | null>(null)
+const deleteTodoDialogOpen = ref(false)
+
+function onRemoveTodo(id: string) {
+  pendingRemoveTodoId.value = id
+  deleteTodoDialogOpen.value = true
+}
+
+function confirmRemoveTodo() {
+  if (!pendingRemoveTodoId.value)
+    return
+  todoOverrides.value = removeStageTodo(pendingRemoveTodoId.value)
+  doneIds.value = getDoneTodoIds()
+  pendingRemoveTodoId.value = null
 }
 </script>
 
@@ -92,14 +140,37 @@ function onToggle(id: string) {
               {{ t('pregnancy.home.todoProgress', { done: doneCount, total: totalCount }) }}
             </text>
           </view>
+
+          <view class="mt-[14rpx] flex items-center gap-[12rpx]">
+            <view class="min-w-0 flex-1">
+              <uni-easyinput
+                v-model="newTodoText"
+                :placeholder="t('pregnancy.detail.addTodoPlaceholder')"
+                :clearable="false"
+                @confirm="onAddTodo"
+              />
+            </view>
+            <view class="add-btn" @click="onAddTodo">
+              {{ t('pregnancy.detail.addTodoBtn') }}
+            </view>
+          </view>
+
           <view class="mt-[8rpx]">
-            <view v-for="todo in stage.todos" :key="todo.id" class="todo" @click="onToggle(todo.id)">
+            <view v-for="todo in effectiveTodos" :key="todo.id" class="todo" @click="onToggle(todo.id)">
               <view class="todo__box" :class="{ 'todo__box--on': doneIds.includes(todo.id) }">
                 <view v-if="doneIds.includes(todo.id)" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
               </view>
-              <text class="jn-text-primary flex-1 text-[25rpx] leading-[1.55]" :class="{ 'todo__text--done': doneIds.includes(todo.id) }">
-                {{ todo.text }}
-              </text>
+              <view class="min-w-0 flex-1">
+                <text class="jn-text-primary text-[25rpx] leading-[1.55]" :class="{ 'todo__text--done': doneIds.includes(todo.id) }">
+                  {{ todo.text }}
+                </text>
+                <text v-if="todo.custom" class="custom-tag ml-[8rpx]">
+                  {{ t('pregnancy.detail.customTag') }}
+                </text>
+              </view>
+              <view class="del-btn" @click.stop="onRemoveTodo(todo.id)">
+                <view class="i-carbon-trash-can h-[24rpx] w-[24rpx]" />
+              </view>
             </view>
           </view>
         </view>
@@ -134,6 +205,18 @@ function onToggle(id: string) {
         </text>
       </view>
     </JnPageLayout>
+
+    <JnDialog
+      v-model="deleteTodoDialogOpen"
+      :title="t('common.confirm')"
+      :cancel-text="t('common.cancel')"
+      :confirm-text="t('common.confirm')"
+      @confirm="confirmRemoveTodo"
+    >
+      <text class="jn-text-secondary text-[25rpx] leading-[1.6]">
+        {{ t('pregnancy.detail.deleteTodoConfirm') }}
+      </text>
+    </JnDialog>
   </view>
 </template>
 
@@ -147,6 +230,16 @@ function onToggle(id: string) {
   flex-shrink: 0;
   padding: 6rpx 16rpx;
   font-size: 20rpx;
+  font-weight: 600;
+  color: var(--jn-color-primary);
+  background: var(--jn-color-primary-soft);
+  border-radius: 999rpx;
+}
+
+.custom-tag {
+  display: inline-block;
+  padding: 2rpx 10rpx;
+  font-size: 18rpx;
   font-weight: 600;
   color: var(--jn-color-primary);
   background: var(--jn-color-primary-soft);
@@ -174,6 +267,20 @@ function onToggle(id: string) {
   border-radius: 14rpx;
 }
 
+.add-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 70rpx;
+  padding: 0 24rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--jn-color-text-inverse);
+  background: var(--jn-color-primary);
+  border-radius: 16rpx;
+}
+
 .todo {
   display: flex;
   gap: 16rpx;
@@ -183,10 +290,6 @@ function onToggle(id: string) {
 
   &:last-child {
     border-bottom: 0;
-  }
-
-  &:active {
-    opacity: 0.78;
   }
 }
 
@@ -212,6 +315,12 @@ function onToggle(id: string) {
 .todo__text--done {
   text-decoration: line-through;
   opacity: 0.55;
+}
+
+.del-btn {
+  flex-shrink: 0;
+  padding: 6rpx;
+  color: var(--jn-color-text-tertiary);
 }
 
 .warning-card {

@@ -14,7 +14,11 @@ declare module 'vue' {
     JnPageLayout: typeof import('./components/JnPageLayout.vue')['default']
     JnRingProgress: typeof import('./components/JnRingProgress.vue')['default']
     JnThemeImage: typeof import('./components/JnThemeImage.vue')['default']
+    UniDatetimePicker: typeof import('@/uni_modules/uni-datetime-picker/uni-datetime-picker.vue')['default']
+    UniEasyinput: typeof import('@/uni_modules/uni-easyinput/uni-easyinput.vue')['default']
+    UniIcons: typeof import('@/uni_modules/uni-icons/uni-icons.vue')['default']
     UniPopup: typeof import('@/uni_modules/uni-popup/uni-popup.vue')['default']
+    UniSearchBar: typeof import('@/uni_modules/uni-search-bar/uni-search-bar.vue')['default']
     UniTransition: typeof import('@/uni_modules/uni-transition/uni-transition.vue')['default']
   }
 }

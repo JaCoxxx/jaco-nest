@@ -2,13 +2,14 @@ import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { formatDate, getGestationInfo, getWeekStartDate, parseDate, resolveLmp } from '../src/subpackages/pregnancy/utils/calc'
 import { buildMonthGrid, getDaySummary } from '../src/subpackages/pregnancy/utils/calendar'
-import { CHECKUP_SCHEDULE } from '../src/subpackages/pregnancy/utils/checkups'
+import { CHECKUP_SCHEDULE, getEffectiveCheckups, getRemindableCheckupsForCloud } from '../src/subpackages/pregnancy/utils/checkups'
 import { isCloudConfigured } from '../src/subpackages/pregnancy/utils/cloud'
 import { DAD_DO_ITEMS, DAD_DONT_ITEMS, DAD_PHASES, localizeDadDo, localizeDadDont } from '../src/subpackages/pregnancy/utils/dad-guide'
 import { BAG_CATEGORIES, PRESET_BAG_ITEMS } from '../src/subpackages/pregnancy/utils/hospital-bag'
+import { wrapPosterText } from '../src/subpackages/pregnancy/utils/poster'
 import { buildStageReminder, shouldShowReminder } from '../src/subpackages/pregnancy/utils/reminder'
 import { filterSafetyItems, SAFETY_CATEGORIES, SAFETY_GUIDE_ITEMS, SAFETY_LEVELS } from '../src/subpackages/pregnancy/utils/safety-guide'
-import { findStageByWeek, getAllTodoIds, localizeStage, PREGNANCY_STAGES } from '../src/subpackages/pregnancy/utils/stages'
+import { findStageByWeek, getAllTodoIds, getEffectiveStageTodos, localizeStage, PREGNANCY_STAGES } from '../src/subpackages/pregnancy/utils/stages'
 import { isTemplateConfigured } from '../src/subpackages/pregnancy/utils/subscribe'
 import { computeIntervalSec, KICK_DEBOUNCE_MS, recordKickTimestamp, shouldAlertLabor } from '../src/subpackages/pregnancy/utils/tools-storage'
 import { getWeeklyGuide, WEEKLY_GUIDES } from '../src/subpackages/pregnancy/utils/weekly'
@@ -262,5 +263,62 @@ describe('pregnancy weekly guides, checkups & tools', () => {
     expect(zhDo.text.length).toBeGreaterThan(0)
     expect(enDont.title.length).toBeGreaterThan(0)
     expect(enDont.better.length).toBeGreaterThan(0)
+  })
+
+  it('uses common baby size labels and wraps poster text cleanly', () => {
+    for (const guide of WEEKLY_GUIDES) {
+      expect(guide.fruit.zh).not.toContain('罂粟')
+      expect(guide.fruit.en.toLowerCase()).not.toContain('poppy')
+    }
+
+    const lines = wrapPosterText(
+      { measureText: (s: string) => ({ width: s.length * 10 }) },
+      '宝宝发育非常顺利并且开始能够听到妈妈温柔的声音',
+      80,
+      2,
+    )
+    expect(lines.length).toBe(2)
+    expect(lines[1].endsWith('…')).toBe(true)
+  })
+
+  it('merges custom stage todos and hides removed preset todos', () => {
+    const stage = localizeStage(PREGNANCY_STAGES[0], 'zh-CN')
+    const merged = getEffectiveStageTodos(stage, {
+      customTodos: [{ id: 'st-1', stageId: stage.id, text: '预约早期抽血' }],
+      hiddenTodoIds: [stage.todos[0].id],
+    })
+    expect(merged.some(i => i.id === stage.todos[0].id)).toBe(false)
+    expect(merged.some(i => i.id === 'st-1' && i.custom && i.text === '预约早期抽血')).toBe(true)
+  })
+
+  it('merges custom checkups, hides removed visits, and collects cloud reminders', () => {
+    const overrides = {
+      customItems: [{
+        id: 'cu-1',
+        startWeek: 15,
+        endWeek: 15,
+        title: '复查甲功',
+        detail: '空腹抽血',
+        fasting: true,
+        keyCheckup: false,
+      }],
+      hiddenIds: ['c01'],
+    }
+    const list = getEffectiveCheckups('zh-CN', overrides)
+    expect(list.some(i => i.id === 'c01')).toBe(false)
+    expect(list.some(i => i.id === 'cu-1' && i.custom)).toBe(true)
+    expect(list.length).toBe(CHECKUP_SCHEDULE.length)
+
+    const reminders = getRemindableCheckupsForCloud(
+      '2026-04-01',
+      { basis: 'lmp', date: '2026-01-01' },
+      'zh-CN',
+      overrides,
+      { 'cu-1': { remind: true, visitDate: '2026-04-15' } },
+      [],
+    )
+    expect(reminders.length).toBe(1)
+    expect(reminders[0].date).toBe('2026-04-15')
+    expect(reminders[0].text).toContain('需空腹')
   })
 })
