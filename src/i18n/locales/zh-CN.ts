@@ -952,6 +952,11 @@ export default {
       finishBtn: '做好啦',
       exitBtn: '退出专注',
       startTimer: '计时 {label}',
+      viewDosage: '看用量',
+      dosageDrawerTitle: '用量与原料参考',
+      dosageSection: '用量参考',
+      ingredientsSection: '必备原料与工具',
+      emptyDosage: '这道菜暂未填写独立用量说明',
     },
   },
   howtolivebetter: {

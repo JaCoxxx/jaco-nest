@@ -952,6 +952,11 @@ export default {
       finishBtn: 'All Done',
       exitBtn: 'Exit',
       startTimer: 'Timer {label}',
+      viewDosage: 'Dosage',
+      dosageDrawerTitle: 'Dosage & Ingredients',
+      dosageSection: 'Quantities',
+      ingredientsSection: 'Ingredients & Tools',
+      emptyDosage: 'No separate dosage notes for this dish',
     },
   },
   howtolivebetter: {

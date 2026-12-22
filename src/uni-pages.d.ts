@@ -27,6 +27,7 @@ type _LocationUrl =
   "/subpackages/howtocook/about" |
   "/subpackages/howtocook/detail" |
   "/subpackages/howtocook/favorites" |
+  "/subpackages/howtocook/focus" |
   "/subpackages/howtocook/index" |
   "/subpackages/howtocook/mine" |
   "/subpackages/howtocook/shopping" |

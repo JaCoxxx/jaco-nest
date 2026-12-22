@@ -2,7 +2,6 @@
 import type { TourStepItem } from './components/OnboardingTour.vue'
 import type { StepDurationMatch } from './types'
 import { useI18n } from 'vue-i18n'
-import CookingFocusOverlay from './components/CookingFocusOverlay.vue'
 import CookingTimerWidget from './components/CookingTimerWidget.vue'
 import DietarySheet from './components/DietarySheet.vue'
 import InlineRichText from './components/InlineRichText.vue'
@@ -44,7 +43,6 @@ const recipeId = ref('')
 const favorited = ref(false)
 const cookedCount = ref(0)
 const checkedSteps = ref<number[]>([])
-const focusModeOpen = ref(false)
 const shoppingNameSet = ref<Set<string>>(new Set())
 const safeBottom = ref(0)
 const shareOpen = ref(false)
@@ -251,6 +249,14 @@ function previewRecipeImage(currentUrl?: string) {
   })
 }
 
+function openFocusPage() {
+  if (!recipe.value)
+    return
+  uni.navigateTo({
+    url: `/subpackages/howtocook/focus?id=${encodeURIComponent(recipe.value.id)}` as '/subpackages/howtocook/focus',
+  })
+}
+
 function backToList() {
   uni.redirectTo({ url: '/subpackages/howtocook/index' })
 }
@@ -433,7 +439,7 @@ onShareTimeline(() => ({
               {{ t('howtocook.detail.steps') }}
             </text>
             <view class="flex items-center gap-[16rpx]">
-              <view class="focus-entry-chip" @click="focusModeOpen = true">
+              <view class="focus-entry-chip" @click="openFocusPage">
                 <view class="i-carbon-maximize h-[24rpx] w-[24rpx]" />
                 <text>{{ t('howtocook.focusMode.entryBtn') }}</text>
               </view>
@@ -564,14 +570,6 @@ onShareTimeline(() => ({
             </view>
           </view>
         </view>
-        <CookingFocusOverlay
-          v-model="focusModeOpen"
-          :recipe-name="recipe.displayName"
-          :steps="recipe.displaySteps"
-          :step-durations="stepDurationsMap"
-          @start-timer="startStepTimer"
-          @finish="handleMarkCooked"
-        />
       </template>
 
       <view v-else class="jn-card empty-card">
