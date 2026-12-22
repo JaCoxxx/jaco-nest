@@ -277,6 +277,13 @@ export default {
       timelineDesc: '各阶段做什么',
       unitDays: '{n} 天',
     },
+    todoStatus: {
+      todo: '未开始',
+      inProgress: '进行中',
+      done: '已完成',
+      inProgressCount: '{n} 进行中',
+      tapHint: '点按切换：未开始 → 进行中 → 已完成',
+    },
     stages: {
       title: '孕期阶段',
       summaryTitle: '全程待办进度',
@@ -948,7 +955,7 @@ export default {
     },
   },
   howtolivebetter: {
-    appTitle: '高性价比人生指南',
+    appTitle: '问序 · 人生指南',
     appSubtitle: '用最少的钱、时间和精力，换回最多的寿命、金钱和人身自由',
     useBookTheme: '切换实体书页主题',
     tryBookTheme: '体验实体书页皮肤',

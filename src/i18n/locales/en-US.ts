@@ -277,6 +277,13 @@ export default {
       timelineDesc: 'What to do when',
       unitDays: '{n} d',
     },
+    todoStatus: {
+      todo: 'To do',
+      inProgress: 'In progress',
+      done: 'Done',
+      inProgressCount: '{n} in progress',
+      tapHint: 'Tap to cycle: To do → In progress → Done',
+    },
     stages: {
       title: 'Stages',
       summaryTitle: 'Overall to-do progress',
@@ -948,7 +955,7 @@ export default {
     },
   },
   howtolivebetter: {
-    appTitle: 'HowToLiveBetter',
+    appTitle: 'WenXu · HowToLiveBetter',
     appSubtitle: 'High-ROI evidence-based life handbook for health, safety, money & law',
     useBookTheme: 'Paper Book Theme',
     tryBookTheme: 'Try Paper Book Theme',

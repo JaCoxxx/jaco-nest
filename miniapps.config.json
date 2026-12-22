@@ -16,19 +16,19 @@
   },
   "apps": {
     "guajian": {
-      "name": "问序",
+      "name": "静心一问",
       "description": "日常问题梳理、传统典籍阅读与复盘手账工具",
       "sourceDir": "src/subpackages/guajian",
       "homePage": "subpackages/guajian/index",
       "runtimeSubPackages": ["src/subpackages/daily-color", "src/subpackages/shared-three", "src/subpackages/guajian-coin"],
       "includeInAggregate": true,
-      "navigationBarTitleText": "问序",
+      "navigationBarTitleText": "静心一问",
       "defaultTheme": "bagua-taoist",
       "versionName": "1.0.3",
       "versionCode": "103",
       "weixin": {
-        "appid": "wxd939e6a0f10f2091",
-        "privateKeyPath": "scripts/private.wxd939e6a0f10f2091.key"
+        "appid": "wxfd5d4c43d1f9dcdb",
+        "privateKeyPath": "scripts/private.wxfd5d4c43d1f9dcdb.key"
       }
     },
     "howtocook": {
@@ -60,18 +60,18 @@
       }
     },
     "howtolivebetter": {
-      "name": "人生指南",
-      "description": "高性价比人生指南 · 785 条循证生活决策手册",
+      "name": "问序",
+      "description": "问序 · 785 条循证生活决策与秩序手册",
       "sourceDir": "src/subpackages/howtolivebetter",
       "homePage": "subpackages/howtolivebetter/index",
       "runtimeSubPackages": ["src/subpackages/howtolivebetter-chapters"],
       "includeInAggregate": true,
-      "navigationBarTitleText": "人生指南",
-      "versionName": "1.0.0",
-      "versionCode": "100",
+      "navigationBarTitleText": "问序",
+      "versionName": "1.0.4",
+      "versionCode": "104",
       "weixin": {
-        "appid": "wxfd5d4c43d1f9dcdb",
-        "privateKeyPath": "scripts/private.wxfd5d4c43d1f9dcdb.key"
+        "appid": "wxd939e6a0f10f2091",
+        "privateKeyPath": "scripts/private.wxd939e6a0f10f2091.key"
       }
     }
   }
