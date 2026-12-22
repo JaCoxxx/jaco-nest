@@ -170,6 +170,7 @@ function copyRepoUrl() {
 .about-logo-img {
   width: 112rpx;
   height: 112rpx;
+  border: 1rpx solid var(--jn-color-divider);
   border-radius: 28rpx;
   box-shadow: var(--jn-shadow-button);
 }

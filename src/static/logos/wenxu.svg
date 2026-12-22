@@ -1,18 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="wenxu-bg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1E2D40" />
-      <stop offset="100%" stop-color="#3A5E7C" />
+    <linearGradient id="wx-ink" x1="120" y1="140" x2="392" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#173040" />
+      <stop offset="100%" stop-color="#274A60" />
     </linearGradient>
-    <linearGradient id="wenxu-gold" x1="64" y1="30" x2="64" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F7DF9C" />
-      <stop offset="100%" stop-color="#E4BD68" />
+    <linearGradient id="wx-amber" x1="180" y1="76" x2="332" y2="176" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA8C24" />
+      <stop offset="100%" stop-color="#D97214" />
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="112" height="112" rx="30" fill="url(#wenxu-bg)" />
-  <rect x="30" y="28" width="68" height="72" rx="14" fill="#FFFFFF" fill-opacity="0.94" />
-  <circle cx="48" cy="48" r="6" fill="url(#wenxu-gold)" />
-  <rect x="60" y="45" width="24" height="6" rx="3" fill="#3A5E7C" />
-  <rect x="42" y="63" width="44" height="6" rx="3" fill="#3A5E7C" fill-opacity="0.72" />
-  <rect x="42" y="78" width="32" height="6" rx="3" fill="#3A5E7C" fill-opacity="0.48" />
+
+  <!-- 宣纸暖米白满幅背景 -->
+  <rect width="512" height="512" fill="#FAF7F4" />
+
+  <!-- 上方暖琥珀橙意象：三笔舒展光芒与星芒（拨云见日、厘清思绪） -->
+  <path d="M256 76 C262 104 268 118 292 126 C268 134 262 148 256 176 C250 148 244 134 220 126 C244 118 250 104 256 76 Z" fill="url(#wx-amber)" />
+  <path d="M204 112 C194 128 190 144 196 160 C197 148 202 134 214 122 C210 116 207 113 204 112 Z" fill="url(#wx-amber)" opacity="0.9" />
+  <path d="M308 112 C318 128 322 144 316 160 C315 148 310 134 298 122 C302 116 305 113 308 112 Z" fill="url(#wx-amber)" opacity="0.9" />
+
+  <!-- 翻开的书卷主体：深墨青温润手绘笔触 -->
+  <!-- 左页外缘 -->
+  <path d="M252 276 C214 252 168 246 128 254 C122 255 119 250 122 244 L132 198 C134 191 140 187 148 188 C188 192 224 206 252 228" stroke="url(#wx-ink)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <!-- 右页外缘 -->
+  <path d="M260 276 C298 252 344 246 384 254 C390 255 393 250 390 244 L380 198 C378 191 372 187 364 188 C324 192 288 206 260 228" stroke="url(#wx-ink)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <!-- 中脊短竖 -->
+  <path d="M256 226 L256 276" stroke="url(#wx-ink)" stroke-width="9" stroke-linecap="round" />
+  <!-- 左页秩序纹理线 -->
+  <path d="M164 212 C188 216 210 223 230 234" stroke="url(#wx-ink)" stroke-width="6.5" stroke-linecap="round" opacity="0.72" />
+  <!-- 右页秩序纹理线 -->
+  <path d="M348 212 C324 216 302 223 282 234" stroke="url(#wx-ink)" stroke-width="6.5" stroke-linecap="round" opacity="0.72" />
+
+  <!-- 书卷底部一笔托弧（呼应灶边小册底部勺柄层次） -->
+  <path d="M156 286 C206 302 306 302 356 286 C322 292 190 292 156 286 Z" fill="url(#wx-ink)" />
+
+  <!-- 中文品牌大字「问序」 -->
+  <text
+    x="265"
+    y="394"
+    text-anchor="middle"
+    fill="#1E3A4C"
+    font-family="'Songti SC', 'STSong', 'Kaiti SC', 'PingFang SC', serif"
+    font-size="112"
+    font-weight="700"
+    letter-spacing="18"
+  >问序</text>
+
+  <!-- 底部暖琥珀橙月牙弧线（与灶边小册同款收尾） -->
+  <path d="M152 436 Q256 410 360 436 Q256 422 152 436 Z" fill="url(#wx-amber)" />
 </svg>

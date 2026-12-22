@@ -383,6 +383,7 @@ onShareTimeline(() => ({
   flex-shrink: 0;
   width: 84rpx;
   height: 84rpx;
+  border: 1rpx solid var(--jn-color-divider);
   border-radius: 22rpx;
 }
 
