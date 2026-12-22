@@ -112,6 +112,7 @@ interface FeatureEntry {
   tag: string
   description: string
   icon: string
+  logo?: string
   url: '/subpackages/howtocook/index' | '/subpackages/howtolivebetter/index' | '/subpackages/guajian/index' | '/subpackages/guajian/models' | '/subpackages/daily-color/index' | '/subpackages/pregnancy/index'
 }
 
@@ -122,6 +123,7 @@ const featureEntries = computed<FeatureEntry[]>(() => [
     tag: t('portal.entries.howtocookTag'),
     description: t('portal.entries.howtocookDesc'),
     icon: 'i-carbon-restaurant',
+    logo: '/static/logos/zaobian.png',
     url: '/subpackages/howtocook/index',
   },
   {
@@ -130,6 +132,7 @@ const featureEntries = computed<FeatureEntry[]>(() => [
     tag: t('portal.entries.howtolivebetterTag'),
     description: t('portal.entries.howtolivebetterDesc'),
     icon: 'i-carbon-book',
+    logo: '/static/logos/wenxu.png',
     url: '/subpackages/howtolivebetter/index',
   },
   {
@@ -138,6 +141,7 @@ const featureEntries = computed<FeatureEntry[]>(() => [
     tag: t('portal.entries.guajianTag'),
     description: t('portal.entries.guajianDesc'),
     icon: 'i-carbon-compass',
+    logo: '/static/logos/guajian.png',
     url: '/subpackages/guajian/index',
   },
   {
@@ -162,6 +166,7 @@ const featureEntries = computed<FeatureEntry[]>(() => [
     tag: t('portal.entries.pregnancyTag'),
     description: t('portal.entries.pregnancyDesc'),
     icon: 'i-carbon-favorite',
+    logo: '/static/logos/pregnancy.png',
     url: '/subpackages/pregnancy/index',
   },
 ])
@@ -239,11 +244,7 @@ onShareTimeline(() => ({
               {{ t('portal.brandSubtitle') }}
             </text>
           </view>
-          <view class="portal-emblem">
-            <view class="portal-emblem__glow" />
-            <view class="i-carbon-sunrise relative z-[1] h-[44rpx] w-[44rpx]" />
-            <view class="portal-emblem__tray" />
-          </view>
+          <image class="portal-logo" src="/static/logos/daybox.png" mode="aspectFit" />
         </view>
 
         <view class="mt-[22rpx] flex flex-wrap gap-[12rpx]">
@@ -279,7 +280,8 @@ onShareTimeline(() => ({
           class="jn-card feature-card"
           @click="navigate(entry.url)"
         >
-          <view class="feature-icon">
+          <image v-if="entry.logo" class="feature-logo" :src="entry.logo" mode="aspectFit" />
+          <view v-else class="feature-icon">
             <view :class="entry.icon" class="h-[44rpx] w-[44rpx]" />
           </view>
 
@@ -367,6 +369,21 @@ onShareTimeline(() => ({
 <style lang="scss" scoped>
 .portal-hero {
   padding: 32rpx 28rpx;
+}
+
+.portal-logo {
+  flex-shrink: 0;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 26rpx;
+  box-shadow: var(--jn-shadow-button);
+}
+
+.feature-logo {
+  flex-shrink: 0;
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 22rpx;
 }
 
 .portal-emblem {

@@ -1,6 +1,4 @@
-import wenxuLogo from '../static/wenxu-logo.jpg'
-
-/** 仅在 H5 浏览问序时替换浏览器标签页图标。 */
+/** 仅在 H5 浏览静心一问时替换浏览器标签页图标。 */
 export function useGuajianBrowserBrand() {
   // #ifdef H5
   onMounted(() => {
@@ -10,7 +8,7 @@ export function useGuajianBrowserBrand() {
       favicon.rel = 'icon'
       document.head.appendChild(favicon)
     }
-    favicon.href = wenxuLogo
+    favicon.href = '/static/logos/guajian.svg'
   })
   // #endif
 }

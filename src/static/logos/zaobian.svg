@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="zaobian-bg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8C3B2B" />
+      <stop offset="100%" stop-color="#D46A43" />
+    </linearGradient>
+    <linearGradient id="zaobian-steam" x1="64" y1="26" x2="64" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7DF9C" />
+      <stop offset="100%" stop-color="#E4BD68" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="30" fill="url(#zaobian-bg)" />
+  <path d="M52 46C52 39 56 36 52 30" stroke="url(#zaobian-steam)" stroke-width="5" stroke-linecap="round" />
+  <path d="M74 46C74 39 78 36 74 30" stroke="url(#zaobian-steam)" stroke-width="5" stroke-linecap="round" />
+  <rect x="26" y="56" width="76" height="8" rx="4" fill="#F7DF9C" />
+  <path d="M32 66H96V76C96 89.2548 85.2548 100 72 100H56C42.7452 100 32 89.2548 32 76V66Z" fill="#FFFFFF" fill-opacity="0.94" />
+  <rect x="52" y="76" width="24" height="6" rx="3" fill="#C45B38" />
+</svg>

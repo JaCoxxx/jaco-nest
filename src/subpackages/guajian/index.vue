@@ -6,7 +6,6 @@ import { preloadGuajianCoinModel } from '@/utils/guajian-coin'
 import DailyHexagramCard from './components/DailyHexagramCard.vue'
 import GuajianTabBar from './components/GuajianTabBar.vue'
 import { copy, formatCopy } from './copy'
-import wenxuLogo from './static/wenxu-logo.jpg'
 import { getOrCreateTodayDailyRecord, getTodayDailyRecord } from './utils/daily-hexagram'
 import { formatHomeDate } from './utils/divination'
 import { guidedCategories } from './utils/guided-question'
@@ -138,7 +137,7 @@ onHide(() => {
     </view>
     <view class="gj-nav" :style="headerStyle">
       <view class="gj-brand" @click="leave">
-        <image class="gj-brand-logo" :src="wenxuLogo" mode="aspectFit" /><text>{{ copy.brand }}</text>
+        <image class="gj-brand-logo" src="/static/logos/guajian.png" mode="aspectFit" /><text>{{ copy.brand }}</text>
       </view>
     </view>
 

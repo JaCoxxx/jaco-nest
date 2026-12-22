@@ -90,17 +90,22 @@ onShareTimeline(() => ({
     <JnPageLayout
       :title="t('howtolivebetter.appTitle')"
       back-mode="auto"
-      home-path="/pages/index"
+      home-path="/subpackages/howtolivebetter/index"
     >
       <view class="htlb-sheet">
         <!-- 书本扉页头部（无外框卡片） -->
         <view class="book-front">
-          <text class="book-front__eyebrow">
-            HOW TO LIVE BETTER · {{ meta.license }}
-          </text>
-          <text class="book-front__title jn-text-primary">
-            {{ t('howtolivebetter.appTitle') }}
-          </text>
+          <view class="flex items-center gap-[20rpx]">
+            <image class="book-front__logo" src="/static/logos/wenxu.png" mode="aspectFit" />
+            <view class="min-w-0 flex-1">
+              <text class="book-front__eyebrow">
+                WENXU · {{ meta.license }}
+              </text>
+              <text class="book-front__title jn-text-primary">
+                {{ t('howtolivebetter.appTitle') }}
+              </text>
+            </view>
+          </view>
           <text class="book-front__desc jn-text-secondary">
             {{ t('howtolivebetter.appSubtitle') }}
           </text>
@@ -212,9 +217,16 @@ onShareTimeline(() => ({
   letter-spacing: 2rpx;
 }
 
+.book-front__logo {
+  flex-shrink: 0;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 22rpx;
+}
+
 .book-front__title {
   display: block;
-  margin-top: 12rpx;
+  margin-top: 6rpx;
   font-size: 44rpx;
   font-weight: 700;
   line-height: 1.25;

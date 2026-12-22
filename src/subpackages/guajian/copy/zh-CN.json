@@ -1,11 +1,11 @@
 {
-  "brand": "问序",
+  "brand": "静心一问",
   "common": {
     "categories": ["感情", "工作", "财务", "学业", "人际", "家庭", "健康", "出行", "其他"],
     "lineNames": ["初", "二", "三", "四", "五", "上"]
   },
   "nav": { "models": "图鉴", "history": "问录", "settings": "设置", "ask": "问题梳理", "interpret": "思路解析", "reset": "复位" },
-  "tabs": { "home": "问序", "catalog": "图鉴", "history": "问录", "mine": "我的" },
+  "tabs": { "home": "静心一问", "catalog": "图鉴", "history": "问录", "mine": "我的" },
   "mine": {
     "title": "我的",
     "statLogs": "问录",
@@ -17,15 +17,15 @@
     "language": "显示语言",
     "dailyEntry": "今日一观",
     "colorEntry": "今日衣色",
-    "aboutEntry": "关于问序",
+    "aboutEntry": "关于静心一问",
     "localTip": "所有问录、收藏与偏好均保存在本机，不会上传或同步。"
   },
   "about": {
-    "title": "关于问序",
+    "title": "关于静心一问",
     "versionLabel": "版本",
     "versionValue": "v1.0.3",
     "introTitle": "器以载道，问以理序",
-    "introBody": "问序是一款轻巧的理性思考梳理与传统文化阅读工具。通过问题梳理、经典图鉴、今日一观与今日衣色，陪伴你在日常片刻停下来整理思绪。",
+    "introBody": "静心一问是一款轻巧的理性思考梳理与传统文化阅读工具。通过问题梳理、经典图鉴、今日一观与今日衣色，陪伴你在日常片刻停下来整理思绪。",
     "privacyTitle": "本地存储与隐私",
     "privacyBody": "你的梳理记录、晚间回看、收藏与偏好设置均仅保存在当前设备本地，不依赖账号，也不会上传或同步至任何服务器。",
     "disclaimerTitle": "使用说明",
@@ -172,7 +172,7 @@
     "trigrams": "{upper}上 · {lower}下"
   },
   "poster": {
-    "brand": "问 序",
+    "brand": "静 心 一 问",
     "question": "所问 · {category}",
     "disclaimer": "内容仅供日常思路梳理与传统文化学习参考",
     "generateFailed": "海报生成失败，请重试",

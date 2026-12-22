@@ -115,9 +115,7 @@ onShareAppMessage(() => ({
       <!-- 档案概览卡片 -->
       <view class="jn-card profile-card">
         <view class="flex items-center gap-[20rpx]">
-          <view class="profile-avatar">
-            <view class="i-carbon-favorite-filled h-[44rpx] w-[44rpx]" />
-          </view>
+          <image class="profile-logo" src="/static/logos/pregnancy.png" mode="aspectFit" />
           <view class="min-w-0 flex-1">
             <view class="flex items-center gap-[12rpx]">
               <text class="jn-text-primary text-[32rpx] font-bold">
@@ -343,6 +341,14 @@ onShareAppMessage(() => ({
 <style lang="scss" scoped>
 .profile-card {
   padding: 28rpx 26rpx;
+}
+
+.profile-logo {
+  flex-shrink: 0;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 24rpx;
+  box-shadow: var(--jn-shadow-button);
 }
 
 .profile-avatar {

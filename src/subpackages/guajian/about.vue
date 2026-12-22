@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import GuajianNav from './components/GuajianNav.vue'
 import { copy } from './copy'
-import wenxuLogo from './static/wenxu-logo.jpg'
 import { useGuajianTheme } from './utils/useGuajianTheme'
 
 definePage({ layout: 'blank' })
@@ -24,7 +23,7 @@ const { themeClass, currentThemeMeta } = useGuajianTheme()
 
     <view class="about-content">
       <view class="about-hero">
-        <image class="about-logo" :src="wenxuLogo" mode="aspectFit" />
+        <image class="about-logo" src="/static/logos/guajian.png" mode="aspectFit" />
         <text class="about-brand">
           {{ copy.brand }}
         </text>

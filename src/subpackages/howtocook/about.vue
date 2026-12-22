@@ -69,9 +69,7 @@ function copyRepoUrl() {
     >
       <!-- 品牌头图卡片 -->
       <view class="jn-card about-hero">
-        <view class="about-logo">
-          <view class="i-carbon-restaurant h-[56rpx] w-[56rpx]" />
-        </view>
+        <image class="about-logo-img" src="/static/logos/zaobian.png" mode="aspectFit" />
         <text class="jn-text-primary mt-[18rpx] block text-[36rpx] font-bold">
           {{ t('howtocook.appName') }}
         </text>
@@ -167,6 +165,13 @@ function copyRepoUrl() {
   flex-direction: column;
   align-items: center;
   padding: 40rpx 28rpx;
+}
+
+.about-logo-img {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 28rpx;
+  box-shadow: var(--jn-shadow-button);
 }
 
 .about-logo {

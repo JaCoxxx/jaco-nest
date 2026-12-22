@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="gj-bg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#243330" />
+      <stop offset="100%" stop-color="#4A6B62" />
+    </linearGradient>
+    <linearGradient id="gj-gold" x1="64" y1="30" x2="64" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7DF9C" />
+      <stop offset="100%" stop-color="#E4BD68" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="30" fill="url(#gj-bg)" />
+  <circle cx="64" cy="64" r="32" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="5.5" />
+  <path d="M64 38L74 64L64 90L54 64L64 38Z" fill="url(#gj-gold)" />
+  <circle cx="64" cy="64" r="6" fill="#243330" />
+</svg>

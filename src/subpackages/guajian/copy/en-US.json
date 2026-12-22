@@ -1,11 +1,11 @@
 {
-  "brand": "WenXu",
+  "brand": "CalmAsk",
   "common": {
     "categories": ["Love", "Work", "Finance", "Study", "Social", "Family", "Health", "Travel", "Other"],
     "lineNames": ["1st", "2nd", "3rd", "4th", "5th", "Top"]
   },
   "nav": { "models": "Catalog", "history": "Log", "settings": "Settings", "ask": "Reflect", "interpret": "Analysis", "reset": "Reset" },
-  "tabs": { "home": "WenXu", "catalog": "Catalog", "history": "Log", "mine": "Mine" },
+  "tabs": { "home": "CalmAsk", "catalog": "Catalog", "history": "Log", "mine": "Mine" },
   "mine": {
     "title": "Mine",
     "statLogs": "Logs",
@@ -17,15 +17,15 @@
     "language": "Language",
     "dailyEntry": "Daily Reflection",
     "colorEntry": "Daily Color",
-    "aboutEntry": "About WenXu",
+    "aboutEntry": "About CalmAsk",
     "localTip": "All logs, favorites, and preferences stay on this device."
   },
   "about": {
-    "title": "About WenXu",
+    "title": "About CalmAsk",
     "versionLabel": "Version",
     "versionValue": "v1.0.3",
     "introTitle": "Ask with Clarity, Find Your Order",
-    "introBody": "WenXu is a quiet companion for structured reflection and traditional cultural study, bringing together guided thinking, the 64-hexagram catalog, daily reflection, and daily outfit palettes.",
+    "introBody": "CalmAsk is a quiet companion for structured reflection and traditional cultural study, bringing together guided thinking, the 64-hexagram catalog, daily reflection, and daily outfit palettes.",
     "privacyTitle": "Local-First Privacy",
     "privacyBody": "All reflection logs, check-ins, favorites, and preferences are stored solely on your device—no account required and nothing is uploaded.",
     "disclaimerTitle": "Disclaimer",
@@ -172,7 +172,7 @@
     "trigrams": "{upper} above · {lower} below"
   },
   "poster": {
-    "brand": "W E N X U",
+    "brand": "C A L M  A S K",
     "question": "Topic · {category}",
     "disclaimer": "For traditional culture study and reflection only",
     "generateFailed": "Failed to generate poster, please retry",
