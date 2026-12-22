@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url'
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const vendorRoot = resolve(projectRoot, 'vendor', 'HowToLiveBetter')
 const outputDir = resolve(projectRoot, 'src', 'subpackages', 'howtolivebetter', 'data', 'generated')
-const chaptersDir = resolve(outputDir, 'chapters')
+const coreChaptersDir = resolve(projectRoot, 'src', 'subpackages', 'howtolivebetter-chapters-core', 'chapters')
+const extChaptersDir = resolve(projectRoot, 'src', 'subpackages', 'howtolivebetter-chapters', 'chapters')
 
 const CHAPTER_GROUPS = {
   1: 'life',
@@ -355,7 +356,8 @@ function main() {
   const searchIndex = []
   const evidenceCounts = { A: 0, B: 0, C: 0 }
 
-  mkdirSync(chaptersDir, { recursive: true })
+  mkdirSync(coreChaptersDir, { recursive: true })
+  mkdirSync(extChaptersDir, { recursive: true })
 
   let chaptersTotalBytes = 0
 
@@ -383,7 +385,8 @@ function main() {
       entries: parsed.entries,
     })
     chaptersTotalBytes += Buffer.byteLength(chapterPayload)
-    writeFileSync(resolve(chaptersDir, `ch-${parsed.chapterMeta.id}.json`), chapterPayload)
+    const targetChaptersDir = parsed.chapterMeta.num <= 10 ? coreChaptersDir : extChaptersDir
+    writeFileSync(resolve(targetChaptersDir, `ch-${parsed.chapterMeta.id}.json`), chapterPayload)
   }
 
   const docFiles = readdirSync(docsRoot)

@@ -18,6 +18,7 @@ const { currentTheme, themeClass, currentThemeMeta } = storeToRefs(themeStore)
 const { isEnglish } = storeToRefs(localeStore)
 
 const meta = getGuideMeta()
+const sourceUpdatedDate = computed(() => (meta.sourceUpdatedAt || meta.syncedAt || '').slice(0, 10))
 const bookmarkCount = ref(0)
 const noteCount = ref(0)
 const progress = ref(loadProgress())
@@ -274,7 +275,9 @@ function openNotes() {
             {{ t('howtolivebetter.minePage.aboutDesc') }}
           </text>
           <text class="jn-text-tertiary mt-[12rpx] block text-[20rpx]">
-            {{ meta.sourceRepo }} · {{ meta.license }} · {{ meta.sourceCommit || 'local' }}
+            {{ meta.sourceRepo }} · {{ meta.license }}<template v-if="sourceUpdatedDate">
+              · {{ sourceUpdatedDate }}
+            </template> ({{ meta.sourceCommit || 'local' }})
           </text>
         </view>
       </view>

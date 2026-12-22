@@ -1,0 +1,196 @@
+name: Sync Submodules & Upload Mini Programs
+
+on:
+  schedule:
+    # 每天北京时间 08:00（UTC 00:00）检查上游子仓库更新
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      force_upload:
+        description: 即使上游无新提交也强制重新上传小程序
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-submodules
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      cook_updated: ${{ steps.sync.outputs.cook_updated }}
+      live_updated: ${{ steps.sync.outputs.live_updated }}
+      any_updated: ${{ steps.sync.outputs.any_updated }}
+      date_tag: ${{ steps.sync.outputs.date_tag }}
+      date_iso: ${{ steps.sync.outputs.date_iso }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+
+      - name: 检查并同步上游子仓库
+        id: sync
+        run: |
+          set -e
+          DATE_TAG="$(TZ=Asia/Shanghai date +%Y%m%d)"
+          DATE_ISO="$(TZ=Asia/Shanghai date +%Y-%m-%d)"
+
+          OLD_COOK="$(git -C vendor/HowToCook rev-parse HEAD)"
+          OLD_LIVE="$(git -C vendor/HowToLiveBetter rev-parse HEAD)"
+
+          git submodule update --init --remote vendor/HowToCook vendor/HowToLiveBetter
+
+          NEW_COOK="$(git -C vendor/HowToCook rev-parse HEAD)"
+          NEW_LIVE="$(git -C vendor/HowToLiveBetter rev-parse HEAD)"
+
+          COOK_UPDATED=false
+          LIVE_UPDATED=false
+          ANY_UPDATED=false
+
+          if [ "$OLD_COOK" != "$NEW_COOK" ]; then
+            echo "HowToCook updated: $OLD_COOK -> $NEW_COOK"
+            pnpm sync:howtocook
+            pnpm vitest run test/howtocook.test.ts
+            COOK_UPDATED=true
+            ANY_UPDATED=true
+          else
+            echo "HowToCook unchanged ($OLD_COOK)"
+          fi
+
+          if [ "$OLD_LIVE" != "$NEW_LIVE" ]; then
+            echo "HowToLiveBetter updated: $OLD_LIVE -> $NEW_LIVE"
+            pnpm sync:howtolivebetter
+            pnpm vitest run test/howtolivebetter.test.ts
+            LIVE_UPDATED=true
+            ANY_UPDATED=true
+          else
+            echo "HowToLiveBetter unchanged ($OLD_LIVE)"
+          fi
+
+          if [ "$ANY_UPDATED" = "true" ] && [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add vendor/HowToCook vendor/HowToLiveBetter \
+              src/subpackages/howtocook/data/generated \
+              src/subpackages/howtolivebetter/data/generated \
+              src/subpackages/howtolivebetter-chapters-core/chapters \
+              src/subpackages/howtolivebetter-chapters/chapters
+            git commit --no-verify -m "chore(sync): 自动同步上游子仓库 (${DATE_ISO})"
+            git push origin HEAD:main
+          fi
+
+          {
+            echo "cook_updated=$COOK_UPDATED"
+            echo "live_updated=$LIVE_UPDATED"
+            echo "any_updated=$ANY_UPDATED"
+            echo "date_tag=$DATE_TAG"
+            echo "date_iso=$DATE_ISO"
+          } >> "$GITHUB_OUTPUT"
+
+  upload_howtocook:
+    needs: sync
+    if: needs.sync.outputs.cook_updated == 'true' || inputs.force_upload == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: howtocook
+    env:
+      MINI_APP: howtocook
+      WECHAT_MINIPROGRAM_VERSION: 1.0.${{ needs.sync.outputs.date_tag }}
+      WECHAT_MINIPROGRAM_DESC: 自动同步灶边小册 (${{ needs.sync.outputs.date_iso }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - name: 写入微信上传私钥
+        run: printf '%s' "$WECHAT_PRIVATE_KEY" > "$WECHAT_PRIVATE_KEY_PATH"
+        env:
+          WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_MINIPROGRAM_PRIVATE_KEY }}
+          WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+      - name: 构建并上传灶边小册
+        run: pnpm app:ci upload "$MINI_APP"
+        env:
+          WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+
+  upload_howtolivebetter:
+    needs: sync
+    if: needs.sync.outputs.live_updated == 'true' || inputs.force_upload == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: howtolivebetter
+    env:
+      MINI_APP: howtolivebetter
+      WECHAT_MINIPROGRAM_VERSION: 1.0.${{ needs.sync.outputs.date_tag }}
+      WECHAT_MINIPROGRAM_DESC: 自动同步问序 (${{ needs.sync.outputs.date_iso }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - name: 写入微信上传私钥
+        run: printf '%s' "$WECHAT_PRIVATE_KEY" > "$WECHAT_PRIVATE_KEY_PATH"
+        env:
+          WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_MINIPROGRAM_PRIVATE_KEY }}
+          WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+      - name: 构建并上传问序
+        run: pnpm app:ci upload "$MINI_APP"
+        env:
+          WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+
+  upload_all:
+    needs: sync
+    if: needs.sync.outputs.any_updated == 'true' || inputs.force_upload == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: all
+    env:
+      MINI_APP: all
+      WECHAT_MINIPROGRAM_VERSION: 1.0.${{ needs.sync.outputs.date_tag }}
+      WECHAT_MINIPROGRAM_DESC: 自动同步上游内容 (${{ needs.sync.outputs.date_iso }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - name: 写入微信上传私钥
+        run: printf '%s' "$WECHAT_PRIVATE_KEY" > "$WECHAT_PRIVATE_KEY_PATH"
+        env:
+          WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_MINIPROGRAM_PRIVATE_KEY }}
+          WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+      - name: 构建并上传拾光匣
+        run: pnpm app:ci upload "$MINI_APP"
+        env:
+          WECHAT_PRIVATE_KEY_PATH: ${{ runner.temp }}/miniprogram.private.key
+          VITE_PREGNANCY_CLOUD_SPACE_ID: ${{ secrets.VITE_PREGNANCY_CLOUD_SPACE_ID }}
+          VITE_PREGNANCY_CLOUD_SPACE_APP_ID: ${{ secrets.VITE_PREGNANCY_CLOUD_SPACE_APP_ID }}
+          VITE_PREGNANCY_CLOUD_ACCESS_KEY: ${{ secrets.VITE_PREGNANCY_CLOUD_ACCESS_KEY }}
+          VITE_PREGNANCY_CLOUD_SECRET_KEY: ${{ secrets.VITE_PREGNANCY_CLOUD_SECRET_KEY }}
+          VITE_PREGNANCY_SUBSCRIBE_TEMPLATE_ID: ${{ secrets.VITE_PREGNANCY_SUBSCRIBE_TEMPLATE_ID }}
