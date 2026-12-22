@@ -22,6 +22,12 @@ function todayCN(now = Date.now()) {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
 }
 
+/** 以东八区计算当前时分 HH:mm */
+function nowTimeCN(now = Date.now()) {
+  const d = new Date(now + 8 * 3600 * 1000)
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
+}
+
 function toUtcDay(str) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || '')
   if (!m)
@@ -48,8 +54,15 @@ function stageStartingToday(lmp, today) {
   return STAGES.find(s => s.startWeek === week) || null
 }
 
+function formatWechatTime(dateOrDateTime) {
+  const raw = String(dateOrDateTime || '').trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw))
+    return `${raw} 09:00`
+  return raw
+}
+
 function buildMessageData(stage, today) {
-  const values = { stage: stage.title, date: today, tip: stage.tip }
+  const values = { stage: stage.title, date: formatWechatTime(today), tip: stage.tip }
   const data = {}
   for (const [field, source] of Object.entries(config.fieldMap))
     data[field] = { value: String(values[source] || '').slice(0, 20) }
@@ -60,25 +73,55 @@ function sanitizeCalendarTodos(list, today) {
   if (!Array.isArray(list))
     return []
   return list
-    .filter(item => item && isValidDate(item.date) && item.date >= today && typeof item.text === 'string' && item.text.trim())
+    .filter((item) => {
+      if (!item || !isValidDate(item.date) || typeof item.text !== 'string' || !item.text.trim())
+        return false
+      return Boolean(item.repeatDaily) || item.date >= today
+    })
     .slice(0, 50)
-    .map(item => ({
-      id: String(item.id || '').slice(0, 64),
-      date: item.date,
-      text: item.text.trim().slice(0, 50),
-    }))
+    .map((item) => {
+      const time = typeof item.remindTime === 'string' && /^\d{2}:\d{2}$/.test(item.remindTime)
+        ? item.remindTime
+        : '09:00'
+      return {
+        id: String(item.id || '').slice(0, 64),
+        date: item.date,
+        text: item.text.trim().slice(0, 50),
+        remindTime: time,
+        repeatDaily: Boolean(item.repeatDaily),
+      }
+    })
 }
 
 function todosDueToday(calendarTodos, today) {
   if (!Array.isArray(calendarTodos))
     return []
-  return calendarTodos.filter(item => item && item.date === today && typeof item.text === 'string' && item.text.trim())
+  return calendarTodos.filter((item) => {
+    if (!item || typeof item.text !== 'string' || !item.text.trim())
+      return false
+    return item.repeatDaily ? item.date <= today : item.date === today
+  })
+}
+
+function todosDueNow(calendarTodos, today, nowHHmm, sentMap = {}) {
+  return todosDueToday(calendarTodos, today).filter((item) => {
+    const remindTime = typeof item.remindTime === 'string' && /^\d{2}:\d{2}$/.test(item.remindTime)
+      ? item.remindTime
+      : '09:00'
+    if (remindTime > nowHHmm)
+      return false
+    return sentMap[item.id] !== today
+  })
 }
 
 function buildTodoMessageData(todos, today) {
-  const first = todos[0] ? String(todos[0].text).trim() : ''
+  const firstItem = todos[0]
+  const first = firstItem ? String(firstItem.text).trim() : ''
   const tip = todos.length > 1 ? `${first.slice(0, 12)}等${todos.length}项` : first
-  return buildMessageData({ title: '今日孕期待办', tip }, today)
+  const timePart = firstItem && /^\d{2}:\d{2}$/.test(firstItem.remindTime || '')
+    ? firstItem.remindTime
+    : '09:00'
+  return buildMessageData({ title: '今日孕期待办', tip }, `${today} ${timePart}`)
 }
 
 function isValidConfigValue(value) {
@@ -131,11 +174,13 @@ module.exports = {
   config,
   STAGES,
   todayCN,
+  nowTimeCN,
   isValidDate,
   stageStartingToday,
   buildMessageData,
   sanitizeCalendarTodos,
   todosDueToday,
+  todosDueNow,
   buildTodoMessageData,
   isConfigured,
   code2session,

@@ -6,6 +6,7 @@ import { CHECKUP_SCHEDULE, getEffectiveCheckups, getRemindableCheckupsForCloud }
 import { isCloudConfigured } from '../src/subpackages/pregnancy/utils/cloud'
 import { DAD_DO_ITEMS, DAD_DONT_ITEMS, DAD_PHASES, localizeDadDo, localizeDadDont } from '../src/subpackages/pregnancy/utils/dad-guide'
 import { BAG_CATEGORIES, PRESET_BAG_ITEMS } from '../src/subpackages/pregnancy/utils/hospital-bag'
+import { buildCalendarEventTimestamps, buildIcsContent } from '../src/subpackages/pregnancy/utils/phone-calendar'
 import { wrapPosterText } from '../src/subpackages/pregnancy/utils/poster'
 import { buildStageReminder, shouldShowReminder } from '../src/subpackages/pregnancy/utils/reminder'
 import { filterSafetyItems, SAFETY_CATEGORIES, SAFETY_GUIDE_ITEMS, SAFETY_LEVELS } from '../src/subpackages/pregnancy/utils/safety-guide'
@@ -127,9 +128,10 @@ describe('cloud notify logic', () => {
     expect(due.length).toBe(2)
     const msgSingle = common.buildTodoMessageData([due[0]], '2026-12-21')
     expect(msgSingle.thing1.value).toBe('今日孕期待办')
-    expect(msgSingle.thing3.value).toBe('产检抽血')
+    expect(msgSingle.time3.value).toBe('2026-12-21 09:00')
+    expect(msgSingle.thing5.value).toBe('产检抽血')
     const msgMulti = common.buildTodoMessageData(due, '2026-12-21')
-    expect(msgMulti.thing3.value).toContain('等2项')
+    expect(msgMulti.thing5.value).toContain('等2项')
   })
 })
 
@@ -320,5 +322,35 @@ describe('pregnancy weekly guides, checkups & tools', () => {
     expect(reminders.length).toBe(1)
     expect(reminders[0].date).toBe('2026-04-15')
     expect(reminders[0].text).toContain('需空腹')
+  })
+
+  it('builds phone calendar timestamps and ICS content for once and daily events', () => {
+    const ts = buildCalendarEventTimestamps('2026-12-22', '08:30')
+    expect(ts).not.toBeNull()
+    expect(ts!.endTime - ts!.startTime).toBe(1800)
+
+    const icsOnce = buildIcsContent({ title: '糖耐检查', date: '2026-12-22', time: '08:30', description: '空腹' })
+    expect(icsOnce).toContain('SUMMARY:糖耐检查')
+    expect(icsOnce).toContain('BEGIN:VALARM')
+    expect(icsOnce).not.toContain('RRULE:FREQ=DAILY')
+
+    const icsDaily = buildIcsContent({ title: '补充叶酸', date: '2026-12-22', time: '20:00', daily: true })
+    expect(icsDaily).toContain('RRULE:FREQ=DAILY')
+  })
+
+  it('filters cloud todos due at current Beijing time including daily repeats', () => {
+    const req = createRequire(import.meta.url)
+    const common = req('../src/uniCloud-alipay/cloudfunctions/common/pregnancy-common/index.js')
+    expect(common.nowTimeCN(Date.UTC(2026, 11, 22, 1, 15, 0))).toBe('09:15')
+
+    const cleaned = common.sanitizeCalendarTodos([
+      { id: 'd1', date: '2026-12-20', text: '吃叶酸', remindTime: '08:00', repeatDaily: true },
+      { id: 'o1', date: '2026-12-22', text: '产检', remindTime: '09:00', repeatDaily: false },
+      { id: 'o2', date: '2026-12-22', text: '散步', remindTime: '20:00', repeatDaily: false },
+    ], '2026-12-22')
+    expect(cleaned.length).toBe(3)
+
+    const due = common.todosDueNow(cleaned, '2026-12-22', '09:15', { d1: '2026-12-22' })
+    expect(due.map((i: any) => i.id)).toEqual(['o1'])
   })
 })

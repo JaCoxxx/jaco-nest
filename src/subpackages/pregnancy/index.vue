@@ -7,6 +7,7 @@ import PregnancyTabBar from './components/PregnancyTabBar.vue'
 import { addDays, formatDate, getGestationInfo, parseDate } from './utils/calc'
 import { getDailyTodos } from './utils/calendar'
 import { syncToCloud } from './utils/cloud'
+import { addToPhoneCalendar } from './utils/phone-calendar'
 import { buildStageReminder, shouldShowReminder } from './utils/reminder'
 import { findStageByWeek, getEffectiveStageTodos, localizeStage } from './utils/stages'
 import {
@@ -166,6 +167,22 @@ function confirmRemoveStageTodo() {
   todoOverrides.value = removeStageTodo(pendingRemoveTodoId.value)
   doneIds.value = getDoneTodoIds()
   pendingRemoveTodoId.value = null
+}
+
+async function onAddStageTodoToPhoneCal(text: string) {
+  const res = await addToPhoneCalendar({
+    title: text,
+    date: formatDate(today()),
+    time: '09:00',
+    description: stage.value?.title || t('pregnancy.appName'),
+  })
+  const toastMap = {
+    ok: 'pregnancy.calendar.phoneCalAdded',
+    ics: 'pregnancy.calendar.phoneCalIcs',
+    denied: 'pregnancy.calendar.phoneCalDenied',
+    error: 'pregnancy.calendar.phoneCalFailed',
+  } as const
+  uni.showToast({ icon: 'none', title: t(toastMap[res]) })
 }
 
 function onDismissReminder() {
@@ -379,6 +396,9 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
               <text class="jn-text-primary flex-1 text-[25rpx] leading-[1.55]" :class="{ 'todo__text--done': doneIds.includes(todo.id) }">
                 {{ todo.text }}
               </text>
+              <view class="todo-del" @click.stop="onAddStageTodoToPhoneCal(todo.text)">
+                <view class="i-carbon-calendar-add h-[24rpx] w-[24rpx]" />
+              </view>
               <view class="todo-del" @click.stop="onRemoveStageTodo(todo.id)">
                 <view class="i-carbon-trash-can h-[24rpx] w-[24rpx]" />
               </view>

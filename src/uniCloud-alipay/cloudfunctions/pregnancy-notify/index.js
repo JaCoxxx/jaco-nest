@@ -11,16 +11,18 @@ const NO_QUOTA = 43101
 const CALENDAR_PAGE = 'subpackages/pregnancy/calendar'
 
 /**
- * 定时触发（每天北京时间 09:00）：
- * 1. 对今天恰好进入新孕期阶段的用户发送阶段提醒
- * 2. 对今天有开启微信提醒的日历待办用户发送待办提醒
+ * 定时触发（每 15 分钟检查一次）：
+ * 1. 每天 09:00 后对今天恰好进入新孕期阶段的用户发送阶段提醒
+ * 2. 对到达设定提示时间（含每天重复）且今日尚未发送的待办/产检发送提醒
  */
 exports.main = async () => {
   if (!common.isConfigured())
     return { code: 'NOT_CONFIGURED' }
 
-  const today = common.todayCN()
-  const summary = { today, scanned: 0, sent: 0, todoSent: 0, failed: 0 }
+  const now = Date.now()
+  const today = common.todayCN(now)
+  const nowHHmm = common.nowTimeCN(now)
+  const summary = { today, nowHHmm, scanned: 0, sent: 0, todoSent: 0, failed: 0 }
   let accessToken = null
   let lastId = null
 
@@ -41,8 +43,8 @@ exports.main = async () => {
       summary.scanned++
       let quotaLeft = user.quota || 0
 
-      // 1. 阶段首日提醒
-      if (quotaLeft > 0 && user.lmp && user.lastSentDate !== today) {
+      // 1. 阶段首日提醒（北京时间 09:00 后发送）
+      if (quotaLeft > 0 && nowHHmm >= '09:00' && user.lmp && user.lastSentDate !== today) {
         const stage = common.stageStartingToday(user.lmp, today)
         if (stage) {
           try {
@@ -69,9 +71,10 @@ exports.main = async () => {
         }
       }
 
-      // 2. 日历待办当天提醒
-      if (quotaLeft > 0 && user.lastTodoSentDate !== today) {
-        const dueTodos = common.todosDueToday(user.calendarTodos, today)
+      // 2. 日历待办 / 产检按具体时间提醒（支持每天重复）
+      if (quotaLeft > 0) {
+        const rawSentMap = user.lastTodoSentMap && typeof user.lastTodoSentMap === 'object' ? user.lastTodoSentMap : {}
+        const dueTodos = common.todosDueNow(user.calendarTodos, today, nowHHmm, rawSentMap)
         if (dueTodos.length > 0) {
           try {
             accessToken = accessToken || await common.getAccessToken()
@@ -83,10 +86,24 @@ exports.main = async () => {
             )
             if (res && res.errcode === 0) {
               quotaLeft = Math.max(0, quotaLeft - 1)
-              const remainingTodos = (user.calendarTodos || []).filter(item => item && item.date > today)
+              const nextSentMap = {}
+              for (const [k, v] of Object.entries(rawSentMap)) {
+                if (v === today)
+                  nextSentMap[k] = v
+              }
+              const sentIds = new Set()
+              for (const item of dueTodos) {
+                nextSentMap[item.id] = today
+                if (!item.repeatDaily)
+                  sentIds.add(item.id)
+              }
+              const remainingTodos = (user.calendarTodos || []).filter(item =>
+                item && (item.repeatDaily || (item.date >= today && !sentIds.has(item.id))),
+              )
               await collection.doc(user._id).update({
                 quota: quotaLeft,
                 lastTodoSentDate: today,
+                lastTodoSentMap: nextSentMap,
                 calendarTodos: remainingTodos,
               })
               summary.todoSent++

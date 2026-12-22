@@ -12,10 +12,11 @@
     "_id": { "description": "ID" },
     "openid": { "bsonType": "string", "description": "微信 openid" },
     "lmp": { "bsonType": "string", "description": "末次月经首日 YYYY-MM-DD" },
-    "calendarTodos": { "bsonType": "array", "description": "开启微信提醒的未来/当日日历待办" },
+    "calendarTodos": { "bsonType": "array", "description": "开启微信提醒的未来/当日/每日重复待办与产检" },
     "quota": { "bsonType": "int", "description": "剩余可发送次数" },
     "lastSentDate": { "bsonType": "string", "description": "最近一次阶段通知发送日期" },
     "lastTodoSentDate": { "bsonType": "string", "description": "最近一次日历待办通知发送日期" },
+    "lastTodoSentMap": { "bsonType": "object", "description": "按待办 ID 记录最近发送日期 YYYY-MM-DD" },
     "createdAt": { "bsonType": "timestamp" },
     "updatedAt": { "bsonType": "timestamp" }
   }

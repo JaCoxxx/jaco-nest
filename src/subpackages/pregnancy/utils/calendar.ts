@@ -10,12 +10,22 @@ export const CALENDAR_TODOS_KEY = 'pregnancy-calendar-todos-v1'
 
 export interface DailyTodo {
   id: string
-  /** YYYY-MM-DD */
+  /** YYYY-MM-DD（每天重复时为起始日期） */
   date: string
   text: string
   done: boolean
   /** 是否开启当天微信订阅消息提醒 */
   remind?: boolean
+  /** 提示时间 HH:mm */
+  remindTime?: string
+  /** 是否每天重复提示 */
+  repeatDaily?: boolean
+}
+
+export interface AddDailyTodoOptions {
+  remind?: boolean
+  remindTime?: string
+  repeatDaily?: boolean
 }
 
 export interface CalendarCell {
@@ -71,16 +81,19 @@ function saveDailyTodos(list: DailyTodo[]) {
   catch {}
 }
 
-export function addDailyTodo(date: string, text: string, remind = false): DailyTodo[] {
+export function addDailyTodo(date: string, text: string, options: AddDailyTodoOptions | boolean = false): DailyTodo[] {
   const trimmed = text.trim()
   if (!trimmed)
     return getDailyTodos()
+  const opts: AddDailyTodoOptions = typeof options === 'boolean' ? { remind: options } : options
   const item: DailyTodo = {
     id: `dt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     date,
     text: trimmed,
     done: false,
-    remind: remind || undefined,
+    remind: opts.remind || undefined,
+    remindTime: opts.remindTime || undefined,
+    repeatDaily: opts.repeatDaily || undefined,
   }
   const next = [...getDailyTodos(), item]
   saveDailyTodos(next)
@@ -93,10 +106,18 @@ export function toggleDailyTodoRemind(id: string): DailyTodo[] {
   return next
 }
 
-export function getRemindableTodosForCloud(todayStr: string): Array<{ id: string, date: string, text: string }> {
+export function getRemindableTodosForCloud(
+  todayStr: string,
+): Array<{ id: string, date: string, text: string, remindTime: string, repeatDaily: boolean }> {
   return getDailyTodos()
-    .filter(item => !item.done && item.remind && item.date >= todayStr)
-    .map(item => ({ id: item.id, date: item.date, text: item.text }))
+    .filter(item => !item.done && item.remind && (item.repeatDaily || item.date >= todayStr))
+    .map(item => ({
+      id: item.id,
+      date: item.date,
+      text: item.text,
+      remindTime: item.remindTime || '09:00',
+      repeatDaily: Boolean(item.repeatDaily),
+    }))
 }
 
 export function toggleDailyTodo(id: string): DailyTodo[] {
@@ -176,7 +197,7 @@ export function getDaySummary(
       matchedCheckups.push({ checkup, record, booked })
   }
 
-  const dayTodos = ctx.dailyTodos.filter(item => item.date === dateStr)
+  const dayTodos = ctx.dailyTodos.filter(item => (item.repeatDaily ? item.date <= dateStr : item.date === dateStr))
   const dayJournals = ctx.journalEntries.filter(item => item.date === dateStr)
 
   return {

@@ -16,6 +16,7 @@ import {
 } from './utils/calendar'
 import { getCheckupRecords, localizeCheckup } from './utils/checkups'
 import { callCloud, collectAllCloudReminders, syncCalendarTodos } from './utils/cloud'
+import { addToPhoneCalendar } from './utils/phone-calendar'
 import { getEffectiveStageTodos, localizeStage } from './utils/stages'
 import { getDoneTodoIds, getJournal, getProfile, getStageTodoOverrides, toggleTodo } from './utils/storage'
 import { getSubscribeState, requestPregnancySubscribe, saveSubscribeResult } from './utils/subscribe'
@@ -35,7 +36,16 @@ const viewMonth = ref(now.getMonth() + 1)
 const selectedDate = ref(todayStr)
 const newTodoText = ref('')
 const newTodoRemind = ref(false)
+const newTodoTime = ref('09:00')
+const newTodoDaily = ref(false)
+const timeDrawerOpen = ref(false)
+const draftHour = ref('09')
+const draftMinute = ref('00')
 const subscribed = ref(false)
+
+const QUICK_TIMES = ['08:00', '09:00', '12:00', '18:00', '20:00', '21:30'] as const
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
+const MINUTES = ['00', '15', '30', '45'] as const
 
 const profile = ref<PregnancyProfile | null>(null)
 const checkupRecords = ref<Record<string, CheckupRecord>>({})
@@ -149,8 +159,25 @@ async function syncRemindersWithAuth(requestAuth: boolean) {
     void syncCalendarTodos('update', profile.value, todos)
 }
 
+function openTimeDrawer() {
+  const [h = '09', m = '00'] = newTodoTime.value.split(':')
+  draftHour.value = h
+  draftMinute.value = m
+  timeDrawerOpen.value = true
+}
+
+function pickQuickTime(value: string) {
+  newTodoTime.value = value
+  timeDrawerOpen.value = false
+}
+
+function confirmDraftTime() {
+  newTodoTime.value = `${draftHour.value}:${draftMinute.value}`
+  timeDrawerOpen.value = false
+}
+
 function toggleNewTodoRemind() {
-  if (isPastSelectedDate.value) {
+  if (isPastSelectedDate.value && !newTodoDaily.value) {
     uni.showToast({ icon: 'none', title: t('pregnancy.calendar.pastDateHint') })
     return
   }
@@ -163,12 +190,50 @@ function onAddTodo() {
     uni.showToast({ icon: 'none', title: t('pregnancy.calendar.needText') })
     return
   }
-  const wantRemind = newTodoRemind.value && !isPastSelectedDate.value
-  dailyTodos.value = addDailyTodo(selectedDate.value, text, wantRemind)
+  const wantRemind = newTodoRemind.value && (!isPastSelectedDate.value || newTodoDaily.value)
+  dailyTodos.value = addDailyTodo(selectedDate.value, text, {
+    remind: wantRemind,
+    remindTime: newTodoTime.value,
+    repeatDaily: newTodoDaily.value,
+  })
   newTodoText.value = ''
   newTodoRemind.value = false
+  newTodoDaily.value = false
   if (wantRemind)
     void syncRemindersWithAuth(true)
+}
+
+async function onAddDailyToPhoneCal(todo: DailyTodo) {
+  const res = await addToPhoneCalendar({
+    title: todo.text,
+    date: todo.repeatDaily ? (todo.date >= todayStr ? todo.date : todayStr) : todo.date,
+    time: todo.remindTime || '09:00',
+    description: t('pregnancy.appName'),
+    daily: Boolean(todo.repeatDaily),
+  })
+  const toastMap = {
+    ok: 'pregnancy.calendar.phoneCalAdded',
+    ics: 'pregnancy.calendar.phoneCalIcs',
+    denied: 'pregnancy.calendar.phoneCalDenied',
+    error: 'pregnancy.calendar.phoneCalFailed',
+  } as const
+  uni.showToast({ icon: 'none', title: t(toastMap[res]) })
+}
+
+async function onAddStageTodoToPhoneCal(text: string) {
+  const res = await addToPhoneCalendar({
+    title: text,
+    date: selectedDate.value,
+    time: '09:00',
+    description: localizedStage.value?.title || t('pregnancy.appName'),
+  })
+  const toastMap = {
+    ok: 'pregnancy.calendar.phoneCalAdded',
+    ics: 'pregnancy.calendar.phoneCalIcs',
+    denied: 'pregnancy.calendar.phoneCalDenied',
+    error: 'pregnancy.calendar.phoneCalFailed',
+  } as const
+  uni.showToast({ icon: 'none', title: t(toastMap[res]) })
 }
 
 function onToggleDailyTodo(id: string) {
@@ -359,18 +424,27 @@ onShow(load)
             {{ t('pregnancy.calendar.addBtn') }}
           </view>
         </view>
-        <view class="mt-[12rpx] flex items-center gap-[10rpx]">
+        <view class="mt-[12rpx] flex flex-wrap items-center gap-[10rpx]">
           <view
             class="remind-chip"
-            :class="{ 'is-active': newTodoRemind && !isPastSelectedDate, 'is-disabled': isPastSelectedDate }"
+            :class="{ 'is-active': newTodoRemind && (!isPastSelectedDate || newTodoDaily), 'is-disabled': isPastSelectedDate && !newTodoDaily }"
             @click="toggleNewTodoRemind"
           >
             <view class="i-carbon-notification h-[22rpx] w-[22rpx]" />
             <text>{{ t('pregnancy.calendar.remindToggle') }}</text>
           </view>
-          <text v-if="isPastSelectedDate" class="jn-text-tertiary text-[20rpx]">
-            {{ t('pregnancy.calendar.pastDateHint') }}
-          </text>
+          <view class="remind-chip" @click="openTimeDrawer">
+            <view class="i-carbon-time h-[22rpx] w-[22rpx]" />
+            <text>{{ newTodoTime }}</text>
+          </view>
+          <view
+            class="remind-chip"
+            :class="{ 'is-active': newTodoDaily }"
+            @click="newTodoDaily = !newTodoDaily"
+          >
+            <view class="i-carbon-repeat h-[22rpx] w-[22rpx]" />
+            <text>{{ t('pregnancy.calendar.repeatDaily') }}</text>
+          </view>
         </view>
 
         <view v-if="!selectedSummary.dayTodos.length" class="empty-line">
@@ -388,9 +462,22 @@ onShow(load)
             <view class="todo__box" :class="{ 'todo__box--on': todo.done }">
               <view v-if="todo.done" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
             </view>
-            <text class="jn-text-primary flex-1 text-[25rpx] leading-[1.5]" :class="{ 'todo__text--done': todo.done }">
-              {{ todo.text }}
-            </text>
+            <view class="min-w-0 flex-1">
+              <text class="jn-text-primary block text-[25rpx] leading-[1.5]" :class="{ 'todo__text--done': todo.done }">
+                {{ todo.text }}
+              </text>
+              <view v-if="todo.remindTime || todo.repeatDaily" class="mt-[4rpx] flex flex-wrap gap-[8rpx]">
+                <text v-if="todo.remindTime" class="meta-pill">
+                  {{ todo.remindTime }}
+                </text>
+                <text v-if="todo.repeatDaily" class="meta-pill">
+                  {{ t('pregnancy.calendar.dailyBadge') }}
+                </text>
+              </view>
+            </view>
+            <view class="del-btn" @click.stop="onAddDailyToPhoneCal(todo)">
+              <view class="i-carbon-calendar-add h-[24rpx] w-[24rpx]" />
+            </view>
             <view
               class="bell-btn"
               :class="{ 'is-on': todo.remind && !todo.done }"
@@ -462,6 +549,9 @@ onShow(load)
             >
               {{ todo.text }}
             </text>
+            <view class="del-btn" @click.stop="onAddStageTodoToPhoneCal(todo.text)">
+              <view class="i-carbon-calendar-add h-[24rpx] w-[24rpx]" />
+            </view>
           </view>
         </view>
       </view>
@@ -496,6 +586,65 @@ onShow(load)
         </view>
       </view>
     </JnPageLayout>
+
+    <JnDrawer
+      v-model="timeDrawerOpen"
+      position="bottom"
+      height="66vh"
+      :title="t('pregnancy.calendar.pickTimeTitle')"
+      :z-index="2005"
+    >
+      <view class="time-sheet">
+        <text class="jn-text-tertiary mb-[10rpx] block text-[21rpx]">
+          {{ t('pregnancy.calendar.quickTimes') }}
+        </text>
+        <view class="flex flex-wrap gap-[10rpx]">
+          <text
+            v-for="qt in QUICK_TIMES"
+            :key="qt"
+            class="remind-chip"
+            :class="{ 'is-active': newTodoTime === qt }"
+            @click="pickQuickTime(qt)"
+          >
+            {{ qt }}
+          </text>
+        </view>
+
+        <text class="jn-text-tertiary mb-[10rpx] mt-[20rpx] block text-[21rpx]">
+          {{ t('pregnancy.calendar.hourLabel') }}
+        </text>
+        <view class="hour-grid">
+          <text
+            v-for="h in HOURS"
+            :key="h"
+            class="time-cell"
+            :class="{ 'is-active': draftHour === h }"
+            @click="draftHour = h"
+          >
+            {{ h }}
+          </text>
+        </view>
+
+        <text class="jn-text-tertiary mb-[10rpx] mt-[20rpx] block text-[21rpx]">
+          {{ t('pregnancy.calendar.minuteLabel') }}
+        </text>
+        <view class="min-grid">
+          <text
+            v-for="m in MINUTES"
+            :key="m"
+            class="time-cell"
+            :class="{ 'is-active': draftMinute === m }"
+            @click="draftMinute = m"
+          >
+            {{ m }}
+          </text>
+        </view>
+
+        <view class="confirm-time-btn mt-[24rpx]" @click="confirmDraftTime">
+          {{ t('common.confirm') }} · {{ draftHour }}:{{ draftMinute }}
+        </view>
+      </view>
+    </JnDrawer>
   </view>
 </template>
 
@@ -765,6 +914,57 @@ onShow(load)
   &.is-disabled {
     opacity: 0.45;
   }
+}
+
+.meta-pill {
+  padding: 2rpx 10rpx;
+  font-size: 19rpx;
+  font-weight: 600;
+  color: var(--jn-color-primary);
+  background: var(--jn-color-primary-soft);
+  border-radius: 999rpx;
+}
+
+.time-sheet {
+  padding-bottom: 32rpx;
+}
+
+.hour-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10rpx;
+}
+
+.min-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10rpx;
+}
+
+.time-cell {
+  padding: 12rpx 0;
+  font-size: 23rpx;
+  font-variant-numeric: tabular-nums;
+  color: var(--jn-color-text-primary);
+  text-align: center;
+  background: var(--jn-color-surface-muted);
+  border-radius: 14rpx;
+
+  &.is-active {
+    font-weight: 700;
+    color: var(--jn-color-text-inverse);
+    background: var(--jn-color-primary);
+  }
+}
+
+.confirm-time-btn {
+  padding: 20rpx 0;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--jn-color-text-inverse);
+  text-align: center;
+  background: var(--jn-color-primary);
+  border-radius: 999rpx;
 }
 
 .checkup-item,

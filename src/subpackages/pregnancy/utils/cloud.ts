@@ -37,6 +37,8 @@ export interface CloudCalendarTodo {
   id: string
   date: string
   text: string
+  remindTime?: string
+  repeatDaily?: boolean
 }
 
 export interface CloudResponse {

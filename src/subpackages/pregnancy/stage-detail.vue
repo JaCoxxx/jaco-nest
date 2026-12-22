@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { StageTodoOverrides } from './utils/storage'
 import { useI18n } from 'vue-i18n'
+import { formatDate, getWeekStartDate } from './utils/calc'
+import { addToPhoneCalendar } from './utils/phone-calendar'
 import { getEffectiveStageTodos, getStageById, localizeStage } from './utils/stages'
 import {
   addCustomStageTodo,
   getDoneTodoIds,
+  getProfile,
   getStageTodoOverrides,
   removeStageTodo,
   toggleTodo,
@@ -75,6 +78,24 @@ function confirmRemoveTodo() {
   todoOverrides.value = removeStageTodo(pendingRemoveTodoId.value)
   doneIds.value = getDoneTodoIds()
   pendingRemoveTodoId.value = null
+}
+
+async function onAddToPhoneCal(text: string) {
+  const profile = getProfile()
+  const targetDate = (profile && stage.value ? getWeekStartDate(profile, stage.value.startWeek) : null) || formatDate(new Date())
+  const res = await addToPhoneCalendar({
+    title: text,
+    date: targetDate,
+    time: '09:00',
+    description: stage.value?.title || t('pregnancy.appName'),
+  })
+  const toastMap = {
+    ok: 'pregnancy.calendar.phoneCalAdded',
+    ics: 'pregnancy.calendar.phoneCalIcs',
+    denied: 'pregnancy.calendar.phoneCalDenied',
+    error: 'pregnancy.calendar.phoneCalFailed',
+  } as const
+  uni.showToast({ icon: 'none', title: t(toastMap[res]) })
 }
 </script>
 
@@ -167,6 +188,9 @@ function confirmRemoveTodo() {
                 <text v-if="todo.custom" class="custom-tag ml-[8rpx]">
                   {{ t('pregnancy.detail.customTag') }}
                 </text>
+              </view>
+              <view class="del-btn" @click.stop="onAddToPhoneCal(todo.text)">
+                <view class="i-carbon-calendar-add h-[24rpx] w-[24rpx]" />
               </view>
               <view class="del-btn" @click.stop="onRemoveTodo(todo.id)">
                 <view class="i-carbon-trash-can h-[24rpx] w-[24rpx]" />

@@ -17,6 +17,7 @@ import {
   toggleCheckupRemind,
 } from './utils/checkups'
 import { callCloud, collectAllCloudReminders, syncCalendarTodos } from './utils/cloud'
+import { addToPhoneCalendar } from './utils/phone-calendar'
 import { getEffectiveAllTodoIds, getEffectiveStageTodos, localizeStage, PREGNANCY_STAGES } from './utils/stages'
 import { getDoneTodoIds, getProfile, getStageTodoOverrides } from './utils/storage'
 import { getSubscribeState, requestPregnancySubscribe, saveSubscribeResult } from './utils/subscribe'
@@ -178,6 +179,24 @@ function onToggleCheckupRemind(id: string, estDate: string | null) {
     uni.showToast({ icon: 'none', title: t('pregnancy.checkups.remindOff') })
     void syncCloudReminders(false)
   }
+}
+
+async function onAddCheckupToPhoneCal(row: { item: { id: string, title: string, detail: string, fasting: boolean }, estDate: string | null, record: CheckupRecord | null }) {
+  const targetDate = row.record?.visitDate || row.estDate || todayStr
+  const fastingNote = row.item.fasting ? ` [${t('pregnancy.checkups.fasting')}]` : ''
+  const res = await addToPhoneCalendar({
+    title: `${row.item.title}${fastingNote}`,
+    date: targetDate,
+    time: '09:00',
+    description: row.item.detail || t('pregnancy.checkups.tabLabel'),
+  })
+  const toastMap = {
+    ok: 'pregnancy.calendar.phoneCalAdded',
+    ics: 'pregnancy.calendar.phoneCalIcs',
+    denied: 'pregnancy.calendar.phoneCalDenied',
+    error: 'pregnancy.calendar.phoneCalFailed',
+  } as const
+  uni.showToast({ icon: 'none', title: t(toastMap[res]) })
 }
 
 const pendingRemoveCheckupId = ref<string | null>(null)
@@ -550,6 +569,9 @@ onShow(syncData)
                 {{ t('pregnancy.checkups.recordBtn') }}
               </text>
               <view class="flex items-center gap-[10rpx]">
+                <view class="icon-action" @click.stop="onAddCheckupToPhoneCal(row)">
+                  <view class="i-carbon-calendar-add h-[26rpx] w-[26rpx]" />
+                </view>
                 <view
                   class="icon-action"
                   :class="{ 'is-on': row.record?.remind && !row.done }"

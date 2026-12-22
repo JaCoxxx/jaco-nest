@@ -159,9 +159,13 @@ function shareImage() {
   if (!posterSrc.value)
     return
   // #ifdef MP-WEIXIN
+  const uniApi = uni as any
   const wxApi = (globalThis as any).wx
-  if (typeof wxApi?.showShareImageMenu === 'function') {
-    wxApi.showShareImageMenu({
+  const showShareImageMenu = typeof uniApi?.showShareImageMenu === 'function'
+    ? uniApi.showShareImageMenu
+    : wxApi?.showShareImageMenu
+  if (typeof showShareImageMenu === 'function') {
+    showShareImageMenu({
       path: posterSrc.value,
       fail: () => {
         previewImage()

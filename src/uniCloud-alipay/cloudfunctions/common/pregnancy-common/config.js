@@ -9,19 +9,19 @@ const process = require('node:process')
 module.exports = {
   appid: process.env.WX_APPID || '',
   secret: process.env.WX_SECRET || '',
-  templateId: process.env.WX_TEMPLATE_ID || '',
+  templateId: process.env.WX_TEMPLATE_ID || 'fz2_eNKDPbGCz8nfCWQyl33kwU1eZWbdyh27roOxcRw',
   // 点击通知后进入的小程序页面
   page: 'subpackages/pregnancy/index',
   // developer 开发版 / trial 体验版 / formal 正式版
   miniprogramState: process.env.WX_MP_STATE || 'formal',
   /**
    * 模板字段映射：键为模板里的字段名，值为内容来源。
-   * 请按你申请到的模板调整键名；可用来源：stage（阶段名）、date（日期）、tip（提示语）。
+   * 请按你申请到的模板调整键名；可用来源：stage（日程主题）、date（时间）、tip（备注）。
    * 注意微信限制：thing 类字段最长 20 字，超出会被截断。
    */
   fieldMap: {
     thing1: 'stage',
-    time2: 'date',
-    thing3: 'tip',
+    time3: 'date',
+    thing5: 'tip',
   },
 }
