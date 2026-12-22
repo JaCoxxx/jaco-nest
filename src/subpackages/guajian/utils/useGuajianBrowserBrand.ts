@@ -8,7 +8,7 @@ export function useGuajianBrowserBrand() {
       favicon.rel = 'icon'
       document.head.appendChild(favicon)
     }
-    favicon.href = '/static/logos/guajian.svg'
+    favicon.href = '/static/logos/guajian.png'
   })
   // #endif
 }

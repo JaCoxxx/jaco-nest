@@ -21,7 +21,6 @@ const catalogData = catalogRaw as unknown as CatalogData
 const docsData = docsRaw as unknown as LongDoc[]
 const metaData = metaRaw as unknown as GuideMeta
 
-const chapterModules = import.meta.glob('../data/generated/chapters/ch-*.json')
 const chapterCache = new Map<number, ChapterDetail>()
 
 export const CHAPTER_GROUP_ORDER: ChapterGroupKey[] = [
@@ -65,34 +64,41 @@ export async function loadChapterByNum(num: number): Promise<ChapterDetail | nul
   if (chapterCache.has(num))
     return chapterCache.get(num)!
 
-  const padded = String(num).padStart(2, '0')
-  const key = `../data/generated/chapters/ch-${padded}.json`
-  const loader = chapterModules[key]
-  if (loader) {
-    const mod = await loader() as { default?: ChapterDetail } | ChapterDetail
-    const data = ('default' in mod && mod.default ? mod.default : mod) as ChapterDetail
-    chapterCache.set(num, data)
-    return data
-  }
-
-  // 第 11~35 章拆分在独立分包 howtolivebetter-chapters 中，小程序端通过原生分包异步化加载
-  let extendedData: ChapterDetail | null = null
+  // 第 1~10 章拆分在 howtolivebetter-chapters-core，第 11~35 章在 howtolivebetter-chapters，均通过分包异步化加载
+  const isCore = num >= 1 && num <= 10
+  let loadedData: ChapterDetail | null = null
   // #ifdef MP-WEIXIN
-  const wxRequire = require as unknown as { async?: (path: string) => Promise<{ loadExtendedChapterByNum?: (n: number) => Promise<ChapterDetail | null> }> }
+  const wxRequire = require as unknown as {
+    async?: (path: string) => Promise<{
+      loadCoreChapterByNum?: (n: number) => Promise<ChapterDetail | null>
+      loadExtendedChapterByNum?: (n: number) => Promise<ChapterDetail | null>
+    }>
+  }
   if (typeof wxRequire.async === 'function') {
-    const extMod = await wxRequire.async('../../howtolivebetter-chapters/loader.js')
-    const fn = extMod?.loadExtendedChapterByNum || (globalThis as any).__htlbExtendedChapterLoader
-    extendedData = typeof fn === 'function' ? await fn(num) : null
+    const loaderPath = isCore
+      ? '../../howtolivebetter-chapters-core/loader.js'
+      : '../../howtolivebetter-chapters/loader.js'
+    const mod = await wxRequire.async(loaderPath)
+    const fn = isCore
+      ? (mod?.loadCoreChapterByNum || (globalThis as any).__htlbCoreChapterLoader)
+      : (mod?.loadExtendedChapterByNum || (globalThis as any).__htlbExtendedChapterLoader)
+    loadedData = typeof fn === 'function' ? await fn(num) : null
   }
   // #endif
   // #ifndef MP-WEIXIN
-  const extMod = await import('../../howtolivebetter-chapters/loader')
-  extendedData = await extMod.loadExtendedChapterByNum(num)
+  if (isCore) {
+    const coreMod = await import('../../howtolivebetter-chapters-core/loader')
+    loadedData = await coreMod.loadCoreChapterByNum(num)
+  }
+  else {
+    const extMod = await import('../../howtolivebetter-chapters/loader')
+    loadedData = await extMod.loadExtendedChapterByNum(num)
+  }
   // #endif
 
-  if (extendedData)
-    chapterCache.set(num, extendedData)
-  return extendedData
+  if (loadedData)
+    chapterCache.set(num, loadedData)
+  return loadedData
 }
 
 export interface SearchFilterOptions {

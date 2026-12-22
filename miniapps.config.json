@@ -64,7 +64,7 @@
       "description": "问序 · 785 条循证生活决策与秩序手册",
       "sourceDir": "src/subpackages/howtolivebetter",
       "homePage": "subpackages/howtolivebetter/index",
-      "runtimeSubPackages": ["src/subpackages/howtolivebetter-chapters"],
+      "runtimeSubPackages": ["src/subpackages/howtolivebetter-chapters-core", "src/subpackages/howtolivebetter-chapters"],
       "includeInAggregate": true,
       "navigationBarTitleText": "问序",
       "versionName": "1.0.4",

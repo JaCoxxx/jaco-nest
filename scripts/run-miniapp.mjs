@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { generateInitialPagesJson, generateMiniAppRouteTypes, normalizePlatform, projectRoot, resolveMiniApp, resolveOutputDirectory } from './miniapp-config.mjs'
@@ -92,5 +92,26 @@ const result = spawnSync(unhExecutable, [action, platform, ...options], {
 
 if (result.error)
   throw result.error
+
+if (result.status === 0 && action === 'build' && platform === 'mp-weixin') {
+  // 裁剪单包微信小程序中无用的静态资源，避免超出 2MB 主包限制。
+  rmSync(resolve(outputDirectory, 'static/logo.svg'), { force: true })
+  const logoKeepMap = {
+    howtocook: 'zaobian.png',
+    howtolivebetter: 'wenxu.png',
+    pregnancy: 'pregnancy.png',
+    guajian: 'guajian.png',
+  }
+  const keepLogo = logoKeepMap[miniApp.id]
+  const logosDir = resolve(outputDirectory, 'static/logos')
+  if (keepLogo && existsSync(logosDir)) {
+    for (const file of readdirSync(logosDir)) {
+      if (file !== keepLogo)
+        rmSync(resolve(logosDir, file), { force: true })
+    }
+  }
+  if (miniApp.id !== 'all' && miniApp.id !== 'guajian')
+    rmSync(resolve(outputDirectory, 'static/guajian-iconfont.ttf'), { force: true })
+}
 
 process.exit(result.status ?? 1)

@@ -33,6 +33,7 @@ type _LocationUrl =
   "/subpackages/howtocook/shopping" |
   "/subpackages/howtocook/tip-detail" |
   "/subpackages/howtocook/tips" |
+  "/subpackages/howtolivebetter-chapters-core/index" |
   "/subpackages/howtolivebetter-chapters/index" |
   "/subpackages/howtolivebetter/bookmarks" |
   "/subpackages/howtolivebetter/chapter" |
