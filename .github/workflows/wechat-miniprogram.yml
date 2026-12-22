@@ -30,7 +30,7 @@ on:
         type: string
 
 concurrency:
-  group: wechat-miniprogram-${{ github.ref }}
+  group: wechat-miniprogram-${{ github.ref }}-${{ inputs.app || 'push' }}
   cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
