@@ -1,16 +1,27 @@
 name: WeChat Mini Program CI
 
 on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+      - 'all-v*'
+      - 'pregnancy-v*'
+      - 'guajian-v*'
+      - 'howtocook-v*'
+      - 'howtolivebetter-v*'
   workflow_dispatch:
     inputs:
       app:
         description: miniapps.config.json 中的应用标识
         required: true
-        default: guajian
+        default: all
         type: string
       version:
-        description: 上传版本号，例如 1.0.0
-        required: true
+        description: 上传版本号，例如 1.0.0（留空则使用 miniapps.config.json 中的 versionName）
+        required: false
+        default: ''
         type: string
       description:
         description: 上传说明
@@ -18,15 +29,75 @@ on:
         default: CI upload
         type: string
 
+concurrency:
+  group: wechat-miniprogram-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
 jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.meta.outputs.app }}
+      version: ${{ steps.meta.outputs.version }}
+      description: ${{ steps.meta.outputs.description }}
+    steps:
+      - name: 解析应用与版本信息
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          INPUT_APP: ${{ inputs.app }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DESC: ${{ inputs.description }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          SHORT_SHA="${SHA:0:7}"
+          APP=""
+          VERSION=""
+          DESC=""
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            APP="$INPUT_APP"
+            VERSION="$INPUT_VERSION"
+            DESC="${INPUT_DESC:-CI upload}"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            if [[ "$REF_NAME" =~ ^(all|pregnancy|guajian|howtocook|howtolivebetter)-v(.+)$ ]]; then
+              APP="${BASH_REMATCH[1]}"
+              VERSION="${BASH_REMATCH[2]}"
+            elif [[ "$REF_NAME" =~ ^v(.+)$ ]]; then
+              APP="all"
+              VERSION="${BASH_REMATCH[1]}"
+            else
+              echo "Unsupported tag format: $REF_NAME" >&2
+              exit 1
+            fi
+            DESC="Tag ${REF_NAME} (${SHORT_SHA})"
+          else
+            APP="all"
+            VERSION=""
+            FIRST_LINE="$(printf '%s\n' "$COMMIT_MSG" | head -n 1 | tr -d '\r\n')"
+            FIRST_LINE="${FIRST_LINE:0:60}"
+            DESC="Push main (${SHORT_SHA}): ${FIRST_LINE}"
+          fi
+
+          DESC="$(printf '%s' "$DESC" | tr -d '\r\n')"
+          {
+            echo "app=$APP"
+            echo "version=$VERSION"
+            echo "description=$DESC"
+          } >> "$GITHUB_OUTPUT"
+
   upload:
+    needs: resolve
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: ${{ inputs.app }}
+    environment: ${{ needs.resolve.outputs.app }}
     env:
-      MINI_APP: ${{ inputs.app }}
-      WECHAT_MINIPROGRAM_VERSION: ${{ inputs.version }}
-      WECHAT_MINIPROGRAM_DESC: ${{ inputs.description }}
+      MINI_APP: ${{ needs.resolve.outputs.app }}
+      WECHAT_MINIPROGRAM_VERSION: ${{ needs.resolve.outputs.version }}
+      WECHAT_MINIPROGRAM_DESC: ${{ needs.resolve.outputs.description }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
