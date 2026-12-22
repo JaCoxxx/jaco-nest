@@ -19,7 +19,7 @@ import {
 import { callCloud, collectAllCloudReminders, syncCalendarTodos } from './utils/cloud'
 import { addToPhoneCalendar } from './utils/phone-calendar'
 import { getEffectiveAllTodoIds, getEffectiveStageTodos, localizeStage, PREGNANCY_STAGES } from './utils/stages'
-import { getDoneTodoIds, getProfile, getStageTodoOverrides } from './utils/storage'
+import { getDoneTodoIds, getInProgressTodoIds, getProfile, getStageTodoOverrides } from './utils/storage'
 import { getSubscribeState, requestPregnancySubscribe, saveSubscribeResult } from './utils/subscribe'
 import { localizeWeeklyGuide, WEEKLY_GUIDES } from './utils/weekly'
 
@@ -40,6 +40,7 @@ const checkupFilter = ref<CheckupFilter>('all')
 const weeklyFilter = ref<WeeklyFilter>('all')
 
 const doneIds = ref<string[]>([])
+const inProgressIds = ref<string[]>([])
 const todoOverrides = ref<StageTodoOverrides>({ customTodos: [], hiddenTodoIds: [] })
 const doneCheckupIds = ref<string[]>([])
 const checkupOverrides = ref<CheckupOverrides>({ customItems: [], hiddenIds: [] })
@@ -88,13 +89,14 @@ const items = computed(() => PREGNANCY_STAGES.map((raw) => {
   const stage = localizeStage(raw, currentLocale.value)
   const todos = getEffectiveStageTodos(stage, todoOverrides.value)
   const done = todos.filter(i => doneIds.value.includes(i.id)).length
+  const inProgress = todos.filter(i => inProgressIds.value.includes(i.id) && !doneIds.value.includes(i.id)).length
   const total = todos.length
   const percent = total > 0 ? Math.round((done / total) * 100) : 0
   let status: 'current' | 'done' | 'upcoming' | '' = ''
   if (currentWeek.value !== null)
     status = stage.id === currentStageId.value ? 'current' : currentWeek.value > stage.endWeek ? 'done' : 'upcoming'
   const start = profile.value ? getWeekStartDate(profile.value, stage.startWeek) : null
-  return { stage, done, total, percent, status, start }
+  return { stage, done, inProgress, total, percent, status, start }
 }))
 
 const checkupItems = computed(() => {
@@ -352,6 +354,7 @@ function onClearRecord() {
 function syncData() {
   profile.value = getProfile()
   doneIds.value = getDoneTodoIds()
+  inProgressIds.value = getInProgressTodoIds()
   todoOverrides.value = getStageTodoOverrides()
   doneCheckupIds.value = getDoneCheckupIds()
   checkupOverrides.value = getCheckupOverrides()
@@ -452,7 +455,9 @@ onShow(syncData)
                     <view class="micro-bar__fill" :style="{ width: `${item.percent}%` }" />
                   </view>
                   <text class="jn-text-tertiary shrink-0 text-[21rpx]">
-                    {{ item.done }}/{{ item.total }}
+                    {{ item.done }}/{{ item.total }}<template v-if="item.inProgress > 0">
+                      · {{ t('pregnancy.todoStatus.inProgressCount', { n: item.inProgress }) }}
+                    </template>
                   </text>
                 </view>
                 <text v-if="item.start" class="jn-text-tertiary mt-[6rpx] block text-[21rpx]">

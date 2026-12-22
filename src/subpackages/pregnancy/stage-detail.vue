@@ -6,11 +6,13 @@ import { addToPhoneCalendar } from './utils/phone-calendar'
 import { getEffectiveStageTodos, getStageById, localizeStage } from './utils/stages'
 import {
   addCustomStageTodo,
+  cycleStageTodoStatus,
   getDoneTodoIds,
+  getInProgressTodoIds,
   getProfile,
   getStageTodoOverrides,
+  getStageTodoStatus,
   removeStageTodo,
-  toggleTodo,
 } from './utils/storage'
 
 definePage({
@@ -23,6 +25,7 @@ const { currentLocale } = storeToRefs(useLocaleStore())
 
 const stageId = ref('')
 const doneIds = ref<string[]>([])
+const inProgressIds = ref<string[]>([])
 const todoOverrides = ref<StageTodoOverrides>({ customTodos: [], hiddenTodoIds: [] })
 const newTodoText = ref('')
 
@@ -34,10 +37,12 @@ const effectiveTodos = computed(() =>
   stage.value ? getEffectiveStageTodos(stage.value, todoOverrides.value) : [],
 )
 const doneCount = computed(() => effectiveTodos.value.filter(i => doneIds.value.includes(i.id)).length)
+const inProgressCount = computed(() => effectiveTodos.value.filter(i => getStageTodoStatus(i.id, doneIds.value, inProgressIds.value) === 'in_progress').length)
 const totalCount = computed(() => effectiveTodos.value.length)
 
 function syncState() {
   doneIds.value = getDoneTodoIds()
+  inProgressIds.value = getInProgressTodoIds()
   todoOverrides.value = getStageTodoOverrides()
 }
 
@@ -49,7 +54,9 @@ onLoad((query) => {
 onShow(syncState)
 
 function onToggle(id: string) {
-  doneIds.value = toggleTodo(id)
+  const next = cycleStageTodoStatus(id)
+  doneIds.value = next.doneIds
+  inProgressIds.value = next.inProgressIds
 }
 
 function onAddTodo() {
@@ -77,6 +84,7 @@ function confirmRemoveTodo() {
     return
   todoOverrides.value = removeStageTodo(pendingRemoveTodoId.value)
   doneIds.value = getDoneTodoIds()
+  inProgressIds.value = getInProgressTodoIds()
   pendingRemoveTodoId.value = null
 }
 
@@ -158,7 +166,9 @@ async function onAddToPhoneCal(text: string) {
               {{ t('pregnancy.detail.todos') }}
             </text>
             <text class="tag">
-              {{ t('pregnancy.home.todoProgress', { done: doneCount, total: totalCount }) }}
+              {{ t('pregnancy.home.todoProgress', { done: doneCount, total: totalCount }) }}<template v-if="inProgressCount > 0">
+                · {{ t('pregnancy.todoStatus.inProgressCount', { n: inProgressCount }) }}
+              </template>
             </text>
           </view>
 
@@ -178,12 +188,22 @@ async function onAddToPhoneCal(text: string) {
 
           <view class="mt-[8rpx]">
             <view v-for="todo in effectiveTodos" :key="todo.id" class="todo" @click="onToggle(todo.id)">
-              <view class="todo__box" :class="{ 'todo__box--on': doneIds.includes(todo.id) }">
-                <view v-if="doneIds.includes(todo.id)" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
+              <view
+                class="todo__box"
+                :class="{
+                  'todo__box--on': getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'done',
+                  'todo__box--progress': getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'in_progress',
+                }"
+              >
+                <view v-if="getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'done'" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
+                <view v-else-if="getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'in_progress'" class="todo__dot" />
               </view>
               <view class="min-w-0 flex-1">
-                <text class="jn-text-primary text-[25rpx] leading-[1.55]" :class="{ 'todo__text--done': doneIds.includes(todo.id) }">
+                <text class="jn-text-primary text-[25rpx] leading-[1.55]" :class="{ 'todo__text--done': getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'done' }">
                   {{ todo.text }}
+                </text>
+                <text v-if="getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'in_progress'" class="status-pill ml-[8rpx]">
+                  {{ t('pregnancy.todoStatus.inProgress') }}
                 </text>
                 <text v-if="todo.custom" class="custom-tag ml-[8rpx]">
                   {{ t('pregnancy.detail.customTag') }}
@@ -197,6 +217,9 @@ async function onAddToPhoneCal(text: string) {
               </view>
             </view>
           </view>
+          <text class="jn-text-tertiary mt-[6rpx] block text-[20rpx]">
+            {{ t('pregnancy.todoStatus.tapHint') }}
+          </text>
         </view>
 
         <view class="jn-card warning-card">
@@ -334,6 +357,28 @@ async function onAddToPhoneCal(text: string) {
 .todo__box--on {
   background: var(--jn-color-primary);
   border-color: var(--jn-color-primary);
+}
+
+.todo__box--progress {
+  background: var(--jn-color-warning-soft);
+  border-color: var(--jn-color-warning);
+}
+
+.todo__dot {
+  width: 14rpx;
+  height: 14rpx;
+  background: var(--jn-color-warning);
+  border-radius: 50%;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2rpx 10rpx;
+  font-size: 18rpx;
+  font-weight: 600;
+  color: var(--jn-color-warning);
+  background: var(--jn-color-warning-soft);
+  border-radius: 999rpx;
 }
 
 .todo__text--done {

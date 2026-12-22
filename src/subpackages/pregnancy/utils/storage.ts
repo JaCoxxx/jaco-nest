@@ -3,8 +3,11 @@ import { parseDate } from './calc'
 
 export const PROFILE_KEY = 'pregnancy-profile-v1'
 export const TODOS_KEY = 'pregnancy-todos-v1'
+export const IN_PROGRESS_TODOS_KEY = 'pregnancy-todos-in-progress-v1'
 export const STAGE_CUSTOM_TODOS_KEY = 'pregnancy-stage-custom-todos-v1'
 export const JOURNAL_KEY = 'pregnancy-journal-v1'
+
+export type TodoStatus = 'todo' | 'in_progress' | 'done'
 
 export interface CustomStageTodo {
   id: string
@@ -69,10 +72,54 @@ export function getDoneTodoIds(): string[] {
   return Array.isArray(list) ? list.filter((i): i is string => typeof i === 'string') : []
 }
 
+export function getInProgressTodoIds(): string[] {
+  const list = read<unknown>(IN_PROGRESS_TODOS_KEY, [])
+  return Array.isArray(list) ? list.filter((i): i is string => typeof i === 'string') : []
+}
+
+export function getNextTodoStatus(status: TodoStatus): TodoStatus {
+  if (status === 'todo')
+    return 'in_progress'
+  if (status === 'in_progress')
+    return 'done'
+  return 'todo'
+}
+
+export function getStageTodoStatus(id: string, doneIds: string[], inProgressIds: string[]): TodoStatus {
+  if (doneIds.includes(id))
+    return 'done'
+  if (inProgressIds.includes(id))
+    return 'in_progress'
+  return 'todo'
+}
+
+export function cycleStageTodoStatus(id: string): { doneIds: string[], inProgressIds: string[], status: TodoStatus } {
+  const doneIds = getDoneTodoIds()
+  const inProgressIds = getInProgressTodoIds()
+  const nextStatus = getNextTodoStatus(getStageTodoStatus(id, doneIds, inProgressIds))
+
+  const nextDone = nextStatus === 'done'
+    ? (doneIds.includes(id) ? doneIds : [...doneIds, id])
+    : doneIds.filter(i => i !== id)
+  const nextInProgress = nextStatus === 'in_progress'
+    ? (inProgressIds.includes(id) ? inProgressIds : [...inProgressIds, id])
+    : inProgressIds.filter(i => i !== id)
+
+  write(TODOS_KEY, nextDone)
+  write(IN_PROGRESS_TODOS_KEY, nextInProgress)
+  return { doneIds: nextDone, inProgressIds: nextInProgress, status: nextStatus }
+}
+
 export function toggleTodo(id: string): string[] {
   const current = getDoneTodoIds()
-  const next = current.includes(id) ? current.filter(i => i !== id) : [...current, id]
+  const willDone = !current.includes(id)
+  const next = willDone ? [...current, id] : current.filter(i => i !== id)
   write(TODOS_KEY, next)
+  if (willDone) {
+    const inProgress = getInProgressTodoIds()
+    if (inProgress.includes(id))
+      write(IN_PROGRESS_TODOS_KEY, inProgress.filter(i => i !== id))
+  }
   return next
 }
 
@@ -119,6 +166,9 @@ export function removeStageTodo(id: string): StageTodoOverrides {
   const done = getDoneTodoIds()
   if (done.includes(id))
     write(TODOS_KEY, done.filter(item => item !== id))
+  const inProgress = getInProgressTodoIds()
+  if (inProgress.includes(id))
+    write(IN_PROGRESS_TODOS_KEY, inProgress.filter(item => item !== id))
   return next
 }
 

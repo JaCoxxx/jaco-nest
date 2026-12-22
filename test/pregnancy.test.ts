@@ -1,7 +1,14 @@
 import { createRequire } from 'node:module'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { formatDate, getGestationInfo, getWeekStartDate, parseDate, resolveLmp } from '../src/subpackages/pregnancy/utils/calc'
-import { buildMonthGrid, getDaySummary } from '../src/subpackages/pregnancy/utils/calendar'
+import {
+  addDailyTodo,
+  buildMonthGrid,
+  cycleDailyTodoStatus,
+  getDailyTodoStatus,
+  getDaySummary,
+  getRemindableTodosForCloud,
+} from '../src/subpackages/pregnancy/utils/calendar'
 import { CHECKUP_SCHEDULE, getEffectiveCheckups, getRemindableCheckupsForCloud } from '../src/subpackages/pregnancy/utils/checkups'
 import { isCloudConfigured } from '../src/subpackages/pregnancy/utils/cloud'
 import { DAD_DO_ITEMS, DAD_DONT_ITEMS, DAD_PHASES, localizeDadDo, localizeDadDont } from '../src/subpackages/pregnancy/utils/dad-guide'
@@ -11,6 +18,7 @@ import { wrapPosterText } from '../src/subpackages/pregnancy/utils/poster'
 import { buildStageReminder, shouldShowReminder } from '../src/subpackages/pregnancy/utils/reminder'
 import { filterSafetyItems, SAFETY_CATEGORIES, SAFETY_GUIDE_ITEMS, SAFETY_LEVELS } from '../src/subpackages/pregnancy/utils/safety-guide'
 import { findStageByWeek, getAllTodoIds, getEffectiveStageTodos, localizeStage, PREGNANCY_STAGES } from '../src/subpackages/pregnancy/utils/stages'
+import { cycleStageTodoStatus, getNextTodoStatus, getStageTodoStatus } from '../src/subpackages/pregnancy/utils/storage'
 import { isTemplateConfigured } from '../src/subpackages/pregnancy/utils/subscribe'
 import { computeIntervalSec, KICK_DEBOUNCE_MS, recordKickTimestamp, shouldAlertLabor } from '../src/subpackages/pregnancy/utils/tools-storage'
 import { getWeeklyGuide, WEEKLY_GUIDES } from '../src/subpackages/pregnancy/utils/weekly'
@@ -352,5 +360,63 @@ describe('pregnancy weekly guides, checkups & tools', () => {
 
     const due = common.todosDueNow(cleaned, '2026-12-22', '09:15', { d1: '2026-12-22' })
     expect(due.map((i: any) => i.id)).toEqual(['o1'])
+  })
+
+  it('cycles stage and daily todos through todo -> in_progress -> done -> todo', () => {
+    expect(getNextTodoStatus('todo')).toBe('in_progress')
+    expect(getNextTodoStatus('in_progress')).toBe('done')
+    expect(getNextTodoStatus('done')).toBe('todo')
+
+    // 旧数据兼容：无 status 字段按 done 推断
+    expect(getDailyTodoStatus({ done: false })).toBe('todo')
+    expect(getDailyTodoStatus({ done: true })).toBe('done')
+    expect(getStageTodoStatus('s01-1', ['s01-1'], ['s01-1'])).toBe('done')
+    expect(getStageTodoStatus('s01-2', [], ['s01-2'])).toBe('in_progress')
+
+    const store = new Map<string, string>()
+    vi.stubGlobal('uni', {
+      getStorageSync: (key: string) => store.get(key) ?? '',
+      setStorageSync: (key: string, val: string) => {
+        store.set(key, val)
+      },
+    })
+    try {
+      const s1 = cycleStageTodoStatus('s01-2')
+      expect(s1.status).toBe('in_progress')
+      expect(s1.inProgressIds).toContain('s01-2')
+      expect(s1.doneIds).not.toContain('s01-2')
+
+      const s2 = cycleStageTodoStatus('s01-2')
+      expect(s2.status).toBe('done')
+      expect(s2.doneIds).toContain('s01-2')
+      expect(s2.inProgressIds).not.toContain('s01-2')
+
+      const s3 = cycleStageTodoStatus('s01-2')
+      expect(s3.status).toBe('todo')
+      expect(s3.doneIds).not.toContain('s01-2')
+      expect(s3.inProgressIds).not.toContain('s01-2')
+
+      const added = addDailyTodo('2026-12-22', '每天补充叶酸', { remind: true, remindTime: '08:00', repeatDaily: true })
+      const todoId = added[0].id
+      expect(getDailyTodoStatus(added[0])).toBe('todo')
+
+      const d1 = cycleDailyTodoStatus(todoId)
+      expect(d1[0].status).toBe('in_progress')
+      expect(d1[0].done).toBe(false)
+      expect(getRemindableTodosForCloud('2026-12-22').map(i => i.id)).toEqual([todoId])
+
+      const d2 = cycleDailyTodoStatus(todoId)
+      expect(d2[0].status).toBe('done')
+      expect(d2[0].done).toBe(true)
+      expect(getRemindableTodosForCloud('2026-12-22')).toEqual([])
+
+      const d3 = cycleDailyTodoStatus(todoId)
+      expect(d3[0].status).toBe('todo')
+      expect(d3[0].done).toBe(false)
+      expect(getRemindableTodosForCloud('2026-12-22').map(i => i.id)).toEqual([todoId])
+    }
+    finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

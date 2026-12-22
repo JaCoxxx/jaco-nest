@@ -8,17 +8,26 @@ import { formatDate } from './utils/calc'
 import {
   addDailyTodo,
   buildMonthGrid,
+  cycleDailyTodoStatus,
   getDailyTodos,
+  getDailyTodoStatus,
   getDaySummary,
   removeDailyTodo,
-  toggleDailyTodo,
   toggleDailyTodoRemind,
 } from './utils/calendar'
 import { getCheckupRecords, localizeCheckup } from './utils/checkups'
 import { callCloud, collectAllCloudReminders, syncCalendarTodos } from './utils/cloud'
 import { addToPhoneCalendar } from './utils/phone-calendar'
 import { getEffectiveStageTodos, localizeStage } from './utils/stages'
-import { getDoneTodoIds, getJournal, getProfile, getStageTodoOverrides, toggleTodo } from './utils/storage'
+import {
+  cycleStageTodoStatus,
+  getDoneTodoIds,
+  getInProgressTodoIds,
+  getJournal,
+  getProfile,
+  getStageTodoOverrides,
+  getStageTodoStatus,
+} from './utils/storage'
 import { getSubscribeState, requestPregnancySubscribe, saveSubscribeResult } from './utils/subscribe'
 
 definePage({
@@ -52,6 +61,7 @@ const checkupRecords = ref<Record<string, CheckupRecord>>({})
 const journalEntries = ref<JournalEntry[]>([])
 const dailyTodos = ref<DailyTodo[]>([])
 const doneStageTodoIds = ref<string[]>([])
+const inProgressStageTodoIds = ref<string[]>([])
 const todoOverrides = ref<StageTodoOverrides>({ customTodos: [], hiddenTodoIds: [] })
 
 const isPastSelectedDate = computed(() => selectedDate.value < todayStr)
@@ -238,8 +248,10 @@ async function onAddStageTodoToPhoneCal(text: string) {
 
 function onToggleDailyTodo(id: string) {
   const prev = dailyTodos.value.find(item => item.id === id)
-  dailyTodos.value = toggleDailyTodo(id)
-  if (prev?.remind)
+  const prevDone = Boolean(prev?.done)
+  dailyTodos.value = cycleDailyTodoStatus(id)
+  const updated = dailyTodos.value.find(item => item.id === id)
+  if (prev?.remind && prevDone !== Boolean(updated?.done))
     void syncRemindersWithAuth(false)
 }
 
@@ -267,7 +279,9 @@ function onRemoveDailyTodo(id: string) {
 }
 
 function onToggleStageTodo(id: string) {
-  doneStageTodoIds.value = toggleTodo(id)
+  const next = cycleStageTodoStatus(id)
+  doneStageTodoIds.value = next.doneIds
+  inProgressStageTodoIds.value = next.inProgressIds
 }
 
 function openPushSettings() {
@@ -288,6 +302,7 @@ function load() {
   journalEntries.value = getJournal()
   dailyTodos.value = getDailyTodos()
   doneStageTodoIds.value = getDoneTodoIds()
+  inProgressStageTodoIds.value = getInProgressTodoIds()
   todoOverrides.value = getStageTodoOverrides()
   subscribed.value = getSubscribeState()?.lastResult === 'accepted'
 }
@@ -459,14 +474,24 @@ onShow(load)
             class="todo-row"
             @click="onToggleDailyTodo(todo.id)"
           >
-            <view class="todo__box" :class="{ 'todo__box--on': todo.done }">
-              <view v-if="todo.done" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
+            <view
+              class="todo__box"
+              :class="{
+                'todo__box--on': getDailyTodoStatus(todo) === 'done',
+                'todo__box--progress': getDailyTodoStatus(todo) === 'in_progress',
+              }"
+            >
+              <view v-if="getDailyTodoStatus(todo) === 'done'" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
+              <view v-else-if="getDailyTodoStatus(todo) === 'in_progress'" class="todo__dot" />
             </view>
             <view class="min-w-0 flex-1">
-              <text class="jn-text-primary block text-[25rpx] leading-[1.5]" :class="{ 'todo__text--done': todo.done }">
+              <text class="jn-text-primary block text-[25rpx] leading-[1.5]" :class="{ 'todo__text--done': getDailyTodoStatus(todo) === 'done' }">
                 {{ todo.text }}
               </text>
-              <view v-if="todo.remindTime || todo.repeatDaily" class="mt-[4rpx] flex flex-wrap gap-[8rpx]">
+              <view v-if="getDailyTodoStatus(todo) === 'in_progress' || todo.remindTime || todo.repeatDaily" class="mt-[4rpx] flex flex-wrap gap-[8rpx]">
+                <text v-if="getDailyTodoStatus(todo) === 'in_progress'" class="meta-pill meta-pill--progress">
+                  {{ t('pregnancy.todoStatus.inProgress') }}
+                </text>
                 <text v-if="todo.remindTime" class="meta-pill">
                   {{ todo.remindTime }}
                 </text>
@@ -540,15 +565,27 @@ onShow(load)
             class="todo-row"
             @click="onToggleStageTodo(todo.id)"
           >
-            <view class="todo__box" :class="{ 'todo__box--on': doneStageTodoIds.includes(todo.id) }">
-              <view v-if="doneStageTodoIds.includes(todo.id)" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
-            </view>
-            <text
-              class="jn-text-primary flex-1 text-[25rpx] leading-[1.5]"
-              :class="{ 'todo__text--done': doneStageTodoIds.includes(todo.id) }"
+            <view
+              class="todo__box"
+              :class="{
+                'todo__box--on': getStageTodoStatus(todo.id, doneStageTodoIds, inProgressStageTodoIds) === 'done',
+                'todo__box--progress': getStageTodoStatus(todo.id, doneStageTodoIds, inProgressStageTodoIds) === 'in_progress',
+              }"
             >
-              {{ todo.text }}
-            </text>
+              <view v-if="getStageTodoStatus(todo.id, doneStageTodoIds, inProgressStageTodoIds) === 'done'" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
+              <view v-else-if="getStageTodoStatus(todo.id, doneStageTodoIds, inProgressStageTodoIds) === 'in_progress'" class="todo__dot" />
+            </view>
+            <view class="min-w-0 flex-1">
+              <text
+                class="jn-text-primary text-[25rpx] leading-[1.5]"
+                :class="{ 'todo__text--done': getStageTodoStatus(todo.id, doneStageTodoIds, inProgressStageTodoIds) === 'done' }"
+              >
+                {{ todo.text }}
+              </text>
+              <text v-if="getStageTodoStatus(todo.id, doneStageTodoIds, inProgressStageTodoIds) === 'in_progress'" class="meta-pill meta-pill--progress ml-[8rpx]">
+                {{ t('pregnancy.todoStatus.inProgress') }}
+              </text>
+            </view>
             <view class="del-btn" @click.stop="onAddStageTodoToPhoneCal(todo.text)">
               <view class="i-carbon-calendar-add h-[24rpx] w-[24rpx]" />
             </view>
@@ -863,6 +900,18 @@ onShow(load)
   border-color: var(--jn-color-primary);
 }
 
+.todo__box--progress {
+  background: var(--jn-color-warning-soft);
+  border-color: var(--jn-color-warning);
+}
+
+.todo__dot {
+  width: 14rpx;
+  height: 14rpx;
+  background: var(--jn-color-warning);
+  border-radius: 50%;
+}
+
 .todo__text--done {
   text-decoration: line-through;
   opacity: 0.55;
@@ -923,6 +972,11 @@ onShow(load)
   color: var(--jn-color-primary);
   background: var(--jn-color-primary-soft);
   border-radius: 999rpx;
+}
+
+.meta-pill--progress {
+  color: var(--jn-color-warning);
+  background: var(--jn-color-warning-soft);
 }
 
 .time-sheet {

@@ -1,10 +1,11 @@
 import type { GestationInfo, PregnancyProfile } from './calc'
 import type { CheckupItem, CheckupRecord } from './checkups'
 import type { PregnancyStage } from './stages'
-import type { JournalEntry } from './storage'
+import type { JournalEntry, TodoStatus } from './storage'
 import { formatDate, getGestationInfo, parseDate, resolveLmp } from './calc'
 import { CHECKUP_SCHEDULE } from './checkups'
 import { findStageByWeek, PREGNANCY_STAGES } from './stages'
+import { getNextTodoStatus } from './storage'
 
 export const CALENDAR_TODOS_KEY = 'pregnancy-calendar-todos-v1'
 
@@ -14,6 +15,8 @@ export interface DailyTodo {
   date: string
   text: string
   done: boolean
+  /** 三态进度：未开始 / 进行中 / 已完成（缺省按 done 推断） */
+  status?: TodoStatus
   /** 是否开启当天微信订阅消息提醒 */
   remind?: boolean
   /** 提示时间 HH:mm */
@@ -91,6 +94,7 @@ export function addDailyTodo(date: string, text: string, options: AddDailyTodoOp
     date,
     text: trimmed,
     done: false,
+    status: 'todo',
     remind: opts.remind || undefined,
     remindTime: opts.remindTime || undefined,
     repeatDaily: opts.repeatDaily || undefined,
@@ -120,8 +124,30 @@ export function getRemindableTodosForCloud(
     }))
 }
 
+export function getDailyTodoStatus(todo: Pick<DailyTodo, 'done' | 'status'>): TodoStatus {
+  if (todo.status === 'todo' || todo.status === 'in_progress' || todo.status === 'done')
+    return todo.status
+  return todo.done ? 'done' : 'todo'
+}
+
+export function cycleDailyTodoStatus(id: string): DailyTodo[] {
+  const next = getDailyTodos().map((item) => {
+    if (item.id !== id)
+      return item
+    const status = getNextTodoStatus(getDailyTodoStatus(item))
+    return { ...item, status, done: status === 'done' }
+  })
+  saveDailyTodos(next)
+  return next
+}
+
 export function toggleDailyTodo(id: string): DailyTodo[] {
-  const next = getDailyTodos().map(item => (item.id === id ? { ...item, done: !item.done } : item))
+  const next = getDailyTodos().map((item) => {
+    if (item.id !== id)
+      return item
+    const done = !item.done
+    return { ...item, done, status: (done ? 'done' : 'todo') as TodoStatus }
+  })
   saveDailyTodos(next)
   return next
 }

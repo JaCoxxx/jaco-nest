@@ -12,12 +12,14 @@ import { buildStageReminder, shouldShowReminder } from './utils/reminder'
 import { findStageByWeek, getEffectiveStageTodos, localizeStage } from './utils/stages'
 import {
   addCustomStageTodo,
+  cycleStageTodoStatus,
   getDoneTodoIds,
+  getInProgressTodoIds,
   getProfile,
   getStageTodoOverrides,
+  getStageTodoStatus,
   removeStageTodo,
   saveProfile,
-  toggleTodo,
 } from './utils/storage'
 import { dismissReminder, getDismissedKey, getSubscribeState } from './utils/subscribe'
 import { getWeeklyGuide, localizeWeeklyGuide } from './utils/weekly'
@@ -32,6 +34,7 @@ const { currentLocale } = storeToRefs(useLocaleStore())
 
 const profile = ref<PregnancyProfile | null>(null)
 const doneIds = ref<string[]>([])
+const inProgressIds = ref<string[]>([])
 const todoOverrides = ref<StageTodoOverrides>({ customTodos: [], hiddenTodoIds: [] })
 const newStageTodo = ref('')
 const todayDailyPendingCount = ref(0)
@@ -48,6 +51,7 @@ const stage = computed(() => (info.value ? localizeStage(findStageByWeek(info.va
 const weeklyGuide = computed(() => (info.value ? localizeWeeklyGuide(getWeeklyGuide(info.value.weeks), currentLocale.value) : null))
 const effectiveStageTodos = computed(() => (stage.value ? getEffectiveStageTodos(stage.value, todoOverrides.value) : []))
 const stageDoneCount = computed(() => effectiveStageTodos.value.filter(i => doneIds.value.includes(i.id)).length)
+const stageInProgressCount = computed(() => effectiveStageTodos.value.filter(i => getStageTodoStatus(i.id, doneIds.value, inProgressIds.value) === 'in_progress').length)
 const stageTotalCount = computed(() => effectiveStageTodos.value.length)
 const stagePercent = computed(() => (stageTotalCount.value > 0 ? Math.round((stageDoneCount.value / stageTotalCount.value) * 100) : 0))
 const percent = computed(() => Math.round((info.value?.progress ?? 0) * 100))
@@ -104,9 +108,12 @@ const quickTools = computed(() => [
 function load() {
   profile.value = getProfile()
   doneIds.value = getDoneTodoIds()
+  inProgressIds.value = getInProgressTodoIds()
   todoOverrides.value = getStageTodoOverrides()
   const todayStr = formatDate(today())
-  todayDailyPendingCount.value = getDailyTodos().filter(item => item.date === todayStr && !item.done).length
+  todayDailyPendingCount.value = getDailyTodos()
+    .filter(item => (item.repeatDaily ? item.date <= todayStr : item.date === todayStr) && !item.done)
+    .length
   dismissedKey.value = getDismissedKey()
   subscribed.value = getSubscribeState()?.lastResult === 'accepted'
   if (profile.value) {
@@ -138,7 +145,9 @@ function submit() {
 }
 
 function onToggle(id: string) {
-  doneIds.value = toggleTodo(id)
+  const next = cycleStageTodoStatus(id)
+  doneIds.value = next.doneIds
+  inProgressIds.value = next.inProgressIds
 }
 
 function onAddStageTodo() {
@@ -166,6 +175,7 @@ function confirmRemoveStageTodo() {
     return
   todoOverrides.value = removeStageTodo(pendingRemoveTodoId.value)
   doneIds.value = getDoneTodoIds()
+  inProgressIds.value = getInProgressTodoIds()
   pendingRemoveTodoId.value = null
 }
 
@@ -358,7 +368,9 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
                 {{ stage.title }}
               </text>
               <text class="jn-text-tertiary mt-[4rpx] block text-[21rpx]">
-                {{ t('pregnancy.home.todoProgress', { done: stageDoneCount, total: stageTotalCount }) }}
+                {{ t('pregnancy.home.todoProgress', { done: stageDoneCount, total: stageTotalCount }) }}<template v-if="stageInProgressCount > 0">
+                  · {{ t('pregnancy.todoStatus.inProgressCount', { n: stageInProgressCount }) }}
+                </template>
               </text>
             </view>
             <text class="tag">
@@ -390,12 +402,24 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
               class="todo"
               @click="onToggle(todo.id)"
             >
-              <view class="todo__box" :class="{ 'todo__box--on': doneIds.includes(todo.id) }">
-                <view v-if="doneIds.includes(todo.id)" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
+              <view
+                class="todo__box"
+                :class="{
+                  'todo__box--on': getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'done',
+                  'todo__box--progress': getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'in_progress',
+                }"
+              >
+                <view v-if="getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'done'" class="i-carbon-checkmark h-[24rpx] w-[24rpx]" />
+                <view v-else-if="getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'in_progress'" class="todo__dot" />
               </view>
-              <text class="jn-text-primary flex-1 text-[25rpx] leading-[1.55]" :class="{ 'todo__text--done': doneIds.includes(todo.id) }">
-                {{ todo.text }}
-              </text>
+              <view class="min-w-0 flex-1">
+                <text class="jn-text-primary text-[25rpx] leading-[1.55]" :class="{ 'todo__text--done': getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'done' }">
+                  {{ todo.text }}
+                </text>
+                <text v-if="getStageTodoStatus(todo.id, doneIds, inProgressIds) === 'in_progress'" class="status-pill ml-[8rpx]">
+                  {{ t('pregnancy.todoStatus.inProgress') }}
+                </text>
+              </view>
               <view class="todo-del" @click.stop="onAddStageTodoToPhoneCal(todo.text)">
                 <view class="i-carbon-calendar-add h-[24rpx] w-[24rpx]" />
               </view>
@@ -404,6 +428,9 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
               </view>
             </view>
           </view>
+          <text class="jn-text-tertiary mt-[6rpx] block text-[20rpx]">
+            {{ t('pregnancy.todoStatus.tapHint') }}
+          </text>
 
           <view class="stage-detail-link mt-[18rpx]" @click="openStageDetail(stage.id)">
             <text class="link">
@@ -740,6 +767,28 @@ onShareTimeline(() => ({ title: t('pregnancy.appName') }))
 .todo__box--on {
   background: var(--jn-color-primary);
   border-color: var(--jn-color-primary);
+}
+
+.todo__box--progress {
+  background: var(--jn-color-warning-soft);
+  border-color: var(--jn-color-warning);
+}
+
+.todo__dot {
+  width: 14rpx;
+  height: 14rpx;
+  background: var(--jn-color-warning);
+  border-radius: 50%;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2rpx 10rpx;
+  font-size: 18rpx;
+  font-weight: 600;
+  color: var(--jn-color-warning);
+  background: var(--jn-color-warning-soft);
+  border-radius: 999rpx;
 }
 
 .todo__text--done {
