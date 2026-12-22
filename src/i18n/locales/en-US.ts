@@ -659,7 +659,7 @@ export default {
     },
   },
   howtocook: {
-    appName: 'HowToCook',
+    appName: 'StoveSide · HowToCook',
     appSubtitle: 'Programmer\'s guide to cooking at home · Structured recipes & tips',
     entryTitle: 'HowToCook',
     entryDesc: 'Quantified recipes, kitchen tips & daily picks',

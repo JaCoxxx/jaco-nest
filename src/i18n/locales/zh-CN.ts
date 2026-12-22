@@ -659,8 +659,8 @@ export default {
     },
   },
   howtocook: {
-    appName: '做饭指南',
-    appSubtitle: '程序员在家做饭指南 · 量化步骤与厨房手册',
+    appName: '灶边小册',
+    appSubtitle: '量化菜谱、步骤拆解与实用厨房手册',
     entryTitle: '做饭指南',
     entryDesc: '量化菜谱、厨房技巧与今日推荐',
     searchPlaceholder: '搜索菜名、食材或标签...',
