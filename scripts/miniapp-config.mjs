@@ -127,7 +127,7 @@ export function generateInitialPagesJson(appName) {
           preloadRule: {
             'subpackages/howtolivebetter/index': {
               network: 'all',
-              packages: ['subpackages/howtolivebetter-chapters-core', 'subpackages/howtolivebetter-chapters'],
+              packages: ['subpackages/howtolivebetter-chapters-core'],
             },
           },
         }
