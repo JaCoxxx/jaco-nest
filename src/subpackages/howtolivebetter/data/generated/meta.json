@@ -1,15 +1,15 @@
 {
   "sourceRepo": "eternity4719/HowToLiveBetter",
   "license": "CC BY 4.0",
-  "sourceUpdatedAt": "2026-12-09T10:16:02+08:00",
-  "sourceCommit": "2e42ee1",
-  "syncedAt": "2026-12-16T08:26:57.806Z",
+  "sourceUpdatedAt": "2026-12-30T11:35:36+08:00",
+  "sourceCommit": "04fd0e6",
+  "syncedAt": "2026-12-30T08:56:44.682Z",
   "chapterCount": 35,
-  "entryCount": 785,
+  "entryCount": 786,
   "docCount": 9,
   "evidenceCounts": {
-    "A": 498,
-    "B": 232,
+    "A": 493,
+    "B": 238,
     "C": 55
   }
 }
