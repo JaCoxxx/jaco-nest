@@ -2,7 +2,7 @@
 import type { ChapterGroupKey } from './types'
 import { useI18n } from 'vue-i18n'
 import HowToLiveBetterTabBar from './components/HowToLiveBetterTabBar.vue'
-import { CHAPTER_GROUP_ORDER, getAllChapters, getChapterMeta, getGuideMeta } from './utils/catalog'
+import { CHAPTER_GROUP_ORDER, getAllChapters, getChapterMeta, getGuideMeta, preloadChapterSubpackages } from './utils/catalog'
 import { buildBookSharePayload } from './utils/share'
 import { getChapterProgressPercent, loadBookmarks, loadProgress } from './utils/storage'
 
@@ -36,6 +36,13 @@ function refreshState() {
 onShow(() => {
   refreshState()
   themeStore.syncNativeChrome()
+})
+
+onMounted(() => {
+  // 进入首页后在后台静默预加载两个章节子分包，点击章节时秒开
+  setTimeout(() => {
+    preloadChapterSubpackages()
+  }, 200)
 })
 
 const lastChapter = computed(() =>

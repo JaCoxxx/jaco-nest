@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TextMark } from '../types'
 import RichMdText from './RichMdText.vue'
 
 interface DocBlockHeading { type: 'heading', text: string }
@@ -11,6 +12,7 @@ type DocBlock = DocBlockHeading | DocBlockQuote | DocBlockList | DocBlockTable |
 
 const props = defineProps<{
   lines: string[]
+  marks?: TextMark[]
 }>()
 
 const emit = defineEmits<{
@@ -110,7 +112,7 @@ const blocks = computed<DocBlock[]>(() => {
         @longpress.stop="emit('longpressText', { text: block.text })"
       >
         <view class="jn-text-secondary text-[24rpx] leading-[1.7]">
-          <RichMdText :text="block.text" />
+          <RichMdText :text="block.text" :marks="marks" />
         </view>
       </view>
 
@@ -122,7 +124,7 @@ const blocks = computed<DocBlock[]>(() => {
               :key="`h-${hIdx}`"
               class="doc-table__cell doc-table__cell--head"
             >
-              <RichMdText :text="head" />
+              <RichMdText :text="head" :marks="marks" />
             </view>
           </view>
           <view
@@ -136,7 +138,7 @@ const blocks = computed<DocBlock[]>(() => {
               :key="`c-${rIdx}-${cIdx}`"
               class="doc-table__cell"
             >
-              <RichMdText :text="cell" />
+              <RichMdText :text="cell" :marks="marks" />
             </view>
           </view>
         </view>
@@ -151,7 +153,7 @@ const blocks = computed<DocBlock[]>(() => {
         >
           <view class="doc-list__dot" />
           <view class="jn-text-secondary min-w-0 flex-1 text-[25rpx] leading-[1.7]">
-            <RichMdText :text="item" />
+            <RichMdText :text="item" :marks="marks" />
           </view>
         </view>
       </view>
@@ -161,7 +163,7 @@ const blocks = computed<DocBlock[]>(() => {
         class="jn-text-secondary block text-[26rpx] leading-[1.75]"
         @longpress.stop="emit('longpressText', { text: block.text })"
       >
-        <RichMdText :text="block.text" />
+        <RichMdText :text="block.text" :marks="marks" />
       </view>
     </template>
   </view>

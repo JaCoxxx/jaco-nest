@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TextSelectionPayload } from './components/SelectionBar.vue'
-import type { ChapterDetail, ChapterEntry, CrossReference, EvidenceGrade, ReaderFontSize, ReaderNote } from './types'
+import type { ChapterDetail, ChapterEntry, CrossReference, EvidenceGrade, ReaderFontSize, ReaderNote, TextMark, TextMarkStyle } from './types'
 import { useI18n } from 'vue-i18n'
 import AnnotationDrawer from './components/AnnotationDrawer.vue'
 import EntryCard from './components/EntryCard.vue'
@@ -15,11 +15,13 @@ import {
   loadBookmarks,
   loadNotes,
   loadReaderPrefs,
+  loadTextMarks,
   recordChapterProgress,
   recordChapterRead,
   removeNote,
   saveReaderPrefs,
   toggleBookmark,
+  toggleTextMark,
 } from './utils/storage'
 
 definePage({
@@ -48,9 +50,12 @@ const guideExpanded = ref(false)
 const menuVisible = ref(false)
 const activeDockPanel = ref<'none' | 'filter' | 'settings'>('none')
 const statusBarHeight = ref(0)
+const topSafeOffset = ref(14)
+const capsuleRightPad = ref(0)
 const safeBottom = ref(0)
 const bookmarks = ref<string[]>([])
 const notes = ref<ReaderNote[]>([])
+const marks = ref<TextMark[]>([])
 const prefs = ref(loadReaderPrefs())
 const currentProgress = ref(0)
 const shareOpen = ref(false)
@@ -76,6 +81,18 @@ const annoContextLabel = computed(() => {
 const notesByEntry = computed(() => {
   const map = new Map<number, ReaderNote[]>()
   for (const item of notes.value) {
+    if (!item.entryNum)
+      continue
+    const arr = map.get(item.entryNum) || []
+    arr.push(item)
+    map.set(item.entryNum, arr)
+  }
+  return map
+})
+
+const marksByEntry = computed(() => {
+  const map = new Map<number, TextMark[]>()
+  for (const item of marks.value) {
     if (!item.entryNum)
       continue
     const arr = map.get(item.entryNum) || []
@@ -127,7 +144,8 @@ function jumpToEntry(entryNum: number, highlight = false) {
   nextTick(() => {
     setTimeout(() => {
       scrollElementToCenter(`#entry-${entryNum}`)
-    }, 80)
+      triggerEntryPulse(entryNum)
+    }, 100)
   })
 }
 
@@ -172,6 +190,7 @@ function getEvidenceFilterLabel(grade: 'all' | EvidenceGrade): string {
 
 function refreshAnnotations() {
   notes.value = loadNotes(targetKey.value)
+  marks.value = loadTextMarks(targetKey.value)
 }
 
 const sharePayload = computed(() => {
@@ -213,15 +232,6 @@ const nextChapter = computed(() =>
 )
 
 function scrollElementToCenter(selector: string, retry = 0) {
-  const winHeight = (() => {
-    try {
-      return uni.getWindowInfo().windowHeight || 667
-    }
-    catch {
-      return 667
-    }
-  })()
-
   // #ifdef H5
   if (typeof document !== 'undefined') {
     const el = document.querySelector(selector) as HTMLElement | null
@@ -229,25 +239,27 @@ function scrollElementToCenter(selector: string, retry = 0) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
-    if (retry < 4) {
-      setTimeout(() => scrollElementToCenter(selector, retry + 1), 100)
+    if (retry < 8) {
+      setTimeout(() => scrollElementToCenter(selector, retry + 1), 120)
     }
     return
   }
   // #endif
 
   const query = uni.createSelectorQuery()
+  if (instance?.proxy)
+    query.in(instance.proxy)
   query.select(selector).boundingClientRect(() => {})
   query.selectViewport().scrollOffset(() => {})
   query.exec((res) => {
     const rect = res?.[0] as { top?: number, height?: number } | null
     const viewport = res?.[1] as { scrollTop?: number } | null
     if (rect && typeof rect.top === 'number' && viewport && typeof viewport.scrollTop === 'number') {
-      const targetTop = Math.max(0, viewport.scrollTop + rect.top - (winHeight - (rect.height || 0)) / 2)
+      const targetTop = Math.max(0, viewport.scrollTop + rect.top - topSafeOffset.value - 12)
       uni.pageScrollTo({ scrollTop: targetTop, duration: 320 })
     }
-    else if (retry < 4) {
-      setTimeout(() => scrollElementToCenter(selector, retry + 1), 100)
+    else if (retry < 8) {
+      setTimeout(() => scrollElementToCenter(selector, retry + 1), 120)
     }
   })
 }
@@ -294,9 +306,8 @@ async function fetchChapter(num: number, targetEntry?: number, targetNoteId?: st
       nextTick(() => {
         setTimeout(() => {
           scrollElementToCenter(`#entry-${resolvedEntry}`)
-          if (targetNoteId)
-            triggerEntryPulse(resolvedEntry)
-        }, 140)
+          triggerEntryPulse(resolvedEntry)
+        }, 160)
       })
     }
     else if (targetNoteId) {
@@ -365,9 +376,26 @@ onLoad((query) => {
     const win = uni.getWindowInfo()
     statusBarHeight.value = win.statusBarHeight || 0
     safeBottom.value = win.safeAreaInsets?.bottom || 0
+    // #ifdef MP-WEIXIN
+    const menuRect = uni.getMenuButtonBoundingClientRect?.()
+    if (menuRect && menuRect.bottom > 0) {
+      topSafeOffset.value = Math.ceil(menuRect.bottom) + 12
+      capsuleRightPad.value = Math.max(96, Math.ceil(win.windowWidth - menuRect.left) + 12)
+    }
+    else {
+      topSafeOffset.value = statusBarHeight.value + 52
+      capsuleRightPad.value = 96
+    }
+    // #endif
+    // #ifndef MP-WEIXIN
+    topSafeOffset.value = statusBarHeight.value + 16
+    capsuleRightPad.value = 0
+    // #endif
   }
   catch {
     statusBarHeight.value = 0
+    topSafeOffset.value = 56
+    capsuleRightPad.value = 96
     safeBottom.value = 0
   }
   const num = Number.parseInt(String(query?.num || '1'), 10)
@@ -398,14 +426,7 @@ function handleToggleBookmark(id: string) {
 
 function handleJumpRef(refItem: CrossReference) {
   if (refItem.chapterNum === chapterNum.value) {
-    evidenceFilter.value = 'all'
-    focusEntryNum.value = refItem.entryNum
-    nextTick(() => {
-      uni.pageScrollTo({
-        selector: `#entry-${refItem.entryNum}`,
-        duration: 280,
-      })
-    })
+    jumpToEntry(refItem.entryNum, true)
     return
   }
   fetchChapter(refItem.chapterNum, refItem.entryNum)
@@ -468,6 +489,20 @@ function handleLongPressText(payload: TextSelectionPayload) {
   selectionBarRef.value?.openFromLongPress(payload)
 }
 
+function handleSelectionMark(payload: { text: string, entryNum?: number, style: TextMarkStyle }) {
+  const res = toggleTextMark({
+    targetKey: targetKey.value,
+    entryNum: payload.entryNum,
+    text: payload.text,
+    style: payload.style,
+  })
+  marks.value = res.marks
+  const toastKey = payload.style === 'bold'
+    ? (res.active ? 'howtolivebetter.annotation.boldToggledOn' : 'howtolivebetter.annotation.boldToggledOff')
+    : (res.active ? 'howtolivebetter.annotation.underlineToggledOn' : 'howtolivebetter.annotation.underlineToggledOff')
+  uni.showToast({ icon: 'none', title: t(toastKey) })
+}
+
 function handleSaveNote(payload: { quote: string, content: string }) {
   addNote({
     targetKey: targetKey.value,
@@ -526,7 +561,7 @@ onShareTimeline(() => ({
       :style="{ paddingTop: `${statusBarHeight}px` }"
       @click.stop
     >
-      <view class="reader-header__inner">
+      <view class="reader-header__inner" :style="{ paddingRight: capsuleRightPad ? `${capsuleRightPad}px` : undefined }">
         <view class="reader-header__back" @click="handleBack">
           <view class="i-carbon-arrow-left h-[36rpx] w-[36rpx]" />
         </view>
@@ -540,7 +575,7 @@ onShareTimeline(() => ({
     <!-- 正文区：点击呼出 / 收起顶栏与底部阅读设置栏 -->
     <view
       class="immersive-body"
-      :style="{ paddingTop: `${statusBarHeight + 14}px` }"
+      :style="{ paddingTop: `${topSafeOffset}px` }"
       @click="toggleReaderMenu"
     >
       <view class="htlb-sheet mb-[40rpx]">
@@ -628,23 +663,28 @@ onShareTimeline(() => ({
             </view>
           </view>
 
-          <!-- 连续书页条目流 -->
+          <!-- 连续书页条目流（外层包裹页面自身节点，确保小程序端 createSelectorQuery 可直接定位） -->
           <view class="entry-stream">
-            <EntryCard
+            <view
               v-for="entry in filteredEntries"
+              :id="`entry-${entry.entryNum}`"
               :key="entry.id"
-              :entry="entry"
-              :bookmarked="bookmarkSet.has(entry.id)"
-              :pulsing="pulseEntryNum === entry.entryNum"
-              :font-size="prefs.fontSize"
-              :compact-mode="prefs.compactMode"
-              :notes="notesByEntry.get(entry.entryNum)"
-              @toggle-bookmark="handleToggleBookmark"
-              @jump-ref="handleJumpRef"
-              @share="handleShareEntry"
-              @annotate="handleAnnotateEntry"
-              @longpress-text="handleLongPressText"
-            />
+            >
+              <EntryCard
+                :entry="entry"
+                :bookmarked="bookmarkSet.has(entry.id)"
+                :pulsing="pulseEntryNum === entry.entryNum"
+                :font-size="prefs.fontSize"
+                :compact-mode="prefs.compactMode"
+                :notes="notesByEntry.get(entry.entryNum)"
+                :marks="marksByEntry.get(entry.entryNum)"
+                @toggle-bookmark="handleToggleBookmark"
+                @jump-ref="handleJumpRef"
+                @share="handleShareEntry"
+                @annotate="handleAnnotateEntry"
+                @longpress-text="handleLongPressText"
+              />
+            </view>
           </view>
 
           <view v-if="!filteredEntries.length" class="py-[48rpx] text-center">
@@ -795,9 +835,11 @@ onShareTimeline(() => ({
 
     <SelectionBar
       ref="selectionBarRef"
+      :marks="marks"
       @share="handleSelectionShare"
       @comment="handleSelectionComment"
       @favorite="handleSelectionFavorite"
+      @mark="handleSelectionMark"
     />
 
     <!-- 快速目录抽屉（本章条目 + 全书 35 章） -->

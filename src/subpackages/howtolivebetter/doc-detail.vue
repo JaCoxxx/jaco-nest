@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TextSelectionPayload } from './components/SelectionBar.vue'
-import type { ReaderNote } from './types'
+import type { ReaderNote, TextMark, TextMarkStyle } from './types'
 import { useI18n } from 'vue-i18n'
 import AnnotationDrawer from './components/AnnotationDrawer.vue'
 import DocBlocks from './components/DocBlocks.vue'
@@ -8,7 +8,7 @@ import SelectionBar from './components/SelectionBar.vue'
 import ShareSheet from './components/ShareSheet.vue'
 import { getDocById } from './utils/catalog'
 import { buildBookSharePayload, buildDocSharePayload, buildQuoteSharePayload } from './utils/share'
-import { addExcerpt, addNote, loadNotes, removeNote } from './utils/storage'
+import { addExcerpt, addNote, loadNotes, loadTextMarks, removeNote, toggleTextMark } from './utils/storage'
 
 definePage({
   layout: false,
@@ -28,9 +28,12 @@ const annoOpen = ref(false)
 const annoQuote = ref('')
 const selectionBarRef = ref<InstanceType<typeof SelectionBar>>()
 const notes = ref<ReaderNote[]>([])
+const marks = ref<TextMark[]>([])
 const pulseSectionIdx = ref<number | null>(null)
 const menuVisible = ref(false)
 const statusBarHeight = ref(0)
+const topSafeOffset = ref(14)
+const capsuleRightPad = ref(0)
 const safeBottom = ref(0)
 
 const targetKey = computed(() => `doc:${docId.value}`)
@@ -39,6 +42,7 @@ function refreshAnnotations() {
   if (!docId.value)
     return
   notes.value = loadNotes(targetKey.value)
+  marks.value = loadTextMarks(targetKey.value)
 }
 
 const sharePayload = computed(() => {
@@ -110,6 +114,20 @@ function handleLongPressText(payload: TextSelectionPayload) {
   selectionBarRef.value?.openFromLongPress(payload)
 }
 
+function handleSelectionMark(payload: { text: string, entryNum?: number, style: TextMarkStyle }) {
+  const res = toggleTextMark({
+    targetKey: targetKey.value,
+    entryNum: payload.entryNum,
+    text: payload.text,
+    style: payload.style,
+  })
+  marks.value = res.marks
+  const toastKey = payload.style === 'bold'
+    ? (res.active ? 'howtolivebetter.annotation.boldToggledOn' : 'howtolivebetter.annotation.boldToggledOff')
+    : (res.active ? 'howtolivebetter.annotation.underlineToggledOn' : 'howtolivebetter.annotation.underlineToggledOff')
+  uni.showToast({ icon: 'none', title: t(toastKey) })
+}
+
 function handleSaveNote(payload: { quote: string, content: string }) {
   addNote({ targetKey: targetKey.value, quote: payload.quote, content: payload.content })
   refreshAnnotations()
@@ -165,9 +183,26 @@ onLoad((query) => {
     const win = uni.getWindowInfo()
     statusBarHeight.value = win.statusBarHeight || 0
     safeBottom.value = win.safeAreaInsets?.bottom || 0
+    // #ifdef MP-WEIXIN
+    const menuRect = uni.getMenuButtonBoundingClientRect?.()
+    if (menuRect && menuRect.bottom > 0) {
+      topSafeOffset.value = Math.ceil(menuRect.bottom) + 12
+      capsuleRightPad.value = Math.max(96, Math.ceil(win.windowWidth - menuRect.left) + 12)
+    }
+    else {
+      topSafeOffset.value = statusBarHeight.value + 52
+      capsuleRightPad.value = 96
+    }
+    // #endif
+    // #ifndef MP-WEIXIN
+    topSafeOffset.value = statusBarHeight.value + 16
+    capsuleRightPad.value = 0
+    // #endif
   }
   catch {
     statusBarHeight.value = 0
+    topSafeOffset.value = 56
+    capsuleRightPad.value = 96
     safeBottom.value = 0
   }
   const rawId = typeof query?.id === 'string' ? query.id : ''
@@ -233,7 +268,7 @@ onShareTimeline(() => ({
       :style="{ paddingTop: `${statusBarHeight}px` }"
       @click.stop
     >
-      <view class="reader-header__inner">
+      <view class="reader-header__inner" :style="{ paddingRight: capsuleRightPad ? `${capsuleRightPad}px` : undefined }">
         <view class="reader-header__back" @click="handleBack">
           <view class="i-carbon-arrow-left h-[36rpx] w-[36rpx]" />
         </view>
@@ -247,7 +282,7 @@ onShareTimeline(() => ({
     <!-- 正文区：点击呼出 / 收起顶底栏 -->
     <view
       class="immersive-body"
-      :style="{ paddingTop: `${statusBarHeight + 14}px` }"
+      :style="{ paddingTop: `${topSafeOffset}px` }"
       @click="toggleReaderMenu"
     >
       <view class="htlb-sheet mb-[40rpx]">
@@ -277,7 +312,7 @@ onShareTimeline(() => ({
             <text v-if="section.heading" class="jn-text-primary mb-[16rpx] block text-[32rpx] font-bold leading-[1.35]">
               {{ section.heading }}
             </text>
-            <DocBlocks :lines="section.items" @longpress-text="handleLongPressText" />
+            <DocBlocks :lines="section.items" :marks="marks" @longpress-text="handleLongPressText" />
           </view>
         </template>
 
@@ -314,9 +349,11 @@ onShareTimeline(() => ({
 
     <SelectionBar
       ref="selectionBarRef"
+      :marks="marks"
       @share="handleSelectionShare"
       @comment="handleSelectionComment"
       @favorite="handleSelectionFavorite"
+      @mark="handleSelectionMark"
     />
     <AnnotationDrawer
       v-model="annoOpen"

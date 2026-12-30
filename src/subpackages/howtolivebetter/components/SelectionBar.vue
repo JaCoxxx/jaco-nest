@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TextMark, TextMarkStyle } from '../types'
 import { useI18n } from 'vue-i18n'
 
 export interface TextSelectionPayload {
@@ -6,17 +7,26 @@ export interface TextSelectionPayload {
   entryNum?: number
 }
 
+const props = withDefaults(defineProps<{
+  marks?: TextMark[]
+}>(), {
+  marks: () => [],
+})
+
 const emit = defineEmits<{
   share: [payload: TextSelectionPayload]
   comment: [payload: TextSelectionPayload]
   favorite: [payload: TextSelectionPayload]
+  mark: [payload: { text: string, entryNum?: number, style: TextMarkStyle }]
 }>()
 
 const { t } = useI18n()
-const selectedText = ref('')
+const visible = ref(false)
+const chars = ref<string[]>([])
+const startIdx = ref(0)
+const endIdx = ref(0)
+const pickPhase = ref<'start' | 'end'>('start')
 const selectedEntryNum = ref<number | undefined>(undefined)
-const sentences = ref<string[]>([])
-const pickedIndexes = ref<number[]>([])
 
 function stripMdForQuote(raw: string): string {
   return raw
@@ -28,131 +38,95 @@ function stripMdForQuote(raw: string): string {
     .trim()
 }
 
-function splitSentences(text: string): string[] {
-  const clean = stripMdForQuote(text)
-  if (!clean)
-    return []
-  const parts = clean
-    .split(/(?<=[。！？；!?;\n])/)
-    .map(s => s.trim())
-    .filter(Boolean)
-  return parts.length > 1 ? parts : [clean]
-}
+const selectedText = computed(() => {
+  if (!chars.value.length)
+    return ''
+  const a = Math.max(0, Math.min(startIdx.value, endIdx.value))
+  const b = Math.min(chars.value.length - 1, Math.max(startIdx.value, endIdx.value))
+  return chars.value.slice(a, b + 1).join('').trim().slice(0, 300)
+})
 
-function syncPickedText() {
-  if (!sentences.value.length)
-    return
-  const sorted = [...pickedIndexes.value].sort((a, b) => a - b)
-  const merged = sorted.map(i => sentences.value[i]).filter(Boolean).join('')
-  selectedText.value = merged.slice(0, 300)
-}
+const rangeStart = computed(() => Math.min(startIdx.value, endIdx.value))
+const rangeEnd = computed(() => Math.max(startIdx.value, endIdx.value))
+
+const isBoldActive = computed(() => {
+  const txt = selectedText.value
+  if (!txt)
+    return false
+  return props.marks.some(m => m.text === txt && m.entryNum === selectedEntryNum.value && m.style === 'bold')
+})
+
+const isUnderlineActive = computed(() => {
+  const txt = selectedText.value
+  if (!txt)
+    return false
+  return props.marks.some(m => m.text === txt && m.entryNum === selectedEntryNum.value && m.style === 'underline')
+})
 
 function openFromLongPress(payload: TextSelectionPayload) {
-  const list = splitSentences(payload.text)
+  const clean = stripMdForQuote(payload.text)
+  const list = Array.from(clean)
   if (!list.length)
     return
   uni.vibrateShort?.({ type: 'light' })
   selectedEntryNum.value = payload.entryNum
-  sentences.value = list
-  // 默认选中全部（若较短）或前两句，用户可自由点选增减句子
-  if (list.length <= 2) {
-    pickedIndexes.value = list.map((_, idx) => idx)
-  }
-  else {
-    pickedIndexes.value = [0]
-  }
-  syncPickedText()
+  chars.value = list
+  startIdx.value = 0
+  endIdx.value = Math.min(list.length - 1, 28)
+  pickPhase.value = 'start'
+  visible.value = true
 }
 
-function toggleSentence(idx: number) {
-  const exists = pickedIndexes.value.includes(idx)
-  if (exists) {
-    if (pickedIndexes.value.length <= 1)
-      return
-    pickedIndexes.value = pickedIndexes.value.filter(i => i !== idx)
+function onTapChar(idx: number) {
+  if (pickPhase.value === 'start') {
+    startIdx.value = idx
+    endIdx.value = idx
+    pickPhase.value = 'end'
   }
   else {
-    pickedIndexes.value = [...pickedIndexes.value, idx]
+    endIdx.value = idx
+    pickPhase.value = 'start'
   }
-  syncPickedText()
 }
 
-function selectAllSentences() {
-  pickedIndexes.value = sentences.value.map((_, idx) => idx)
-  syncPickedText()
+function nudgeStart(delta: number) {
+  const next = Math.max(0, Math.min(chars.value.length - 1, rangeStart.value + delta))
+  startIdx.value = next
+  if (endIdx.value < next)
+    endIdx.value = next
+}
+
+function nudgeEnd(delta: number) {
+  const next = Math.max(0, Math.min(chars.value.length - 1, rangeEnd.value + delta))
+  endIdx.value = next
+  if (startIdx.value > next)
+    startIdx.value = next
+}
+
+function selectAllChars() {
+  startIdx.value = 0
+  endIdx.value = Math.max(0, chars.value.length - 1)
+  pickPhase.value = 'start'
 }
 
 function clearSelection() {
-  selectedText.value = ''
+  visible.value = false
+  chars.value = []
   selectedEntryNum.value = undefined
-  sentences.value = []
-  pickedIndexes.value = []
-  // #ifdef H5
-  if (typeof window !== 'undefined')
-    window.getSelection?.()?.removeAllRanges?.()
-  // #endif
+  startIdx.value = 0
+  endIdx.value = 0
+  pickPhase.value = 'start'
 }
 
-// #ifdef H5
-function detectEntryNum(node: Node | null): number | undefined {
-  let el: HTMLElement | null = node && node.nodeType === 1 ? node as HTMLElement : node?.parentElement || null
-  while (el) {
-    if (el.id && el.id.startsWith('entry-')) {
-      const parsed = Number.parseInt(el.id.slice('entry-'.length), 10)
-      if (Number.isFinite(parsed) && parsed > 0)
-        return parsed
-    }
-    el = el.parentElement
-  }
-  return undefined
+function emitMark(style: TextMarkStyle) {
+  if (!selectedText.value)
+    return
+  emit('mark', {
+    text: selectedText.value,
+    entryNum: selectedEntryNum.value,
+    style,
+  })
 }
-
-function readWindowSelection() {
-  if (typeof window === 'undefined' || typeof document === 'undefined')
-    return
-  const activeTag = document.activeElement?.tagName?.toLowerCase()
-  if (activeTag === 'input' || activeTag === 'textarea')
-    return
-
-  const sel = window.getSelection?.()
-  const raw = sel ? sel.toString().replace(/\s+/g, ' ').trim() : ''
-  if (raw.length >= 2) {
-    sentences.value = []
-    pickedIndexes.value = []
-    selectedText.value = raw.slice(0, 300)
-    selectedEntryNum.value = detectEntryNum(sel?.anchorNode || null)
-  }
-  else if (!sentences.value.length) {
-    selectedText.value = ''
-    selectedEntryNum.value = undefined
-  }
-}
-
-let timer: ReturnType<typeof setTimeout> | null = null
-function scheduleRead() {
-  if (timer)
-    clearTimeout(timer)
-  timer = setTimeout(readWindowSelection, 120)
-}
-
-onMounted(() => {
-  if (typeof document === 'undefined')
-    return
-  document.addEventListener('selectionchange', scheduleRead)
-  document.addEventListener('mouseup', scheduleRead)
-  document.addEventListener('touchend', scheduleRead)
-})
-
-onUnmounted(() => {
-  if (timer)
-    clearTimeout(timer)
-  if (typeof document === 'undefined')
-    return
-  document.removeEventListener('selectionchange', scheduleRead)
-  document.removeEventListener('mouseup', scheduleRead)
-  document.removeEventListener('touchend', scheduleRead)
-})
-// #endif
 
 function copySelected() {
   if (!selectedText.value)
@@ -190,132 +164,320 @@ defineExpose({
 </script>
 
 <template>
-  <view v-if="selectedText" class="sel-bar jn-bg-solid jn-border" @click.stop>
-    <view class="sel-bar__preview">
-      <text class="jn-text-secondary line-clamp-2 flex-1 text-[22rpx] leading-[1.5]">
-        「{{ selectedText }}」
-      </text>
-      <view class="i-carbon-close jn-text-tertiary h-[28rpx] w-[28rpx] shrink-0" @click="clearSelection" />
-    </view>
-
-    <!-- 多句段落时展示可点选分句列表（适配微信小程序精准选句） -->
-    <view v-if="sentences.length > 1" class="sel-sentences">
-      <view class="mb-[10rpx] flex items-center justify-between">
-        <text class="jn-text-tertiary text-[20rpx]">
-          {{ pickedIndexes.length }}/{{ sentences.length }}
-        </text>
-        <text
-          v-if="pickedIndexes.length < sentences.length"
-          class="jn-primary text-[20rpx]"
-          @click="selectAllSentences"
-        >
-          {{ t('common.all') }}
-        </text>
-      </view>
-      <scroll-view scroll-y class="sel-sentences__scroll">
-        <view class="sel-sentences__list">
-          <view
-            v-for="(seg, idx) in sentences"
-            :key="idx"
-            class="sel-sentence-chip"
-            :class="{ 'is-picked': pickedIndexes.includes(idx) }"
-            @click="toggleSentence(idx)"
-          >
-            <text>{{ seg }}</text>
+  <view v-if="visible" class="sel-mask" @click="clearSelection">
+    <view class="sel-sheet jn-bg-solid jn-border" @click.stop>
+      <view class="sel-head">
+        <view class="min-w-0 flex-1">
+          <text class="jn-text-primary block text-[30rpx] font-bold">
+            {{ t('howtolivebetter.annotation.selectModalTitle') }}
+          </text>
+          <text class="jn-text-tertiary mt-[4rpx] block text-[21rpx]">
+            {{ t('howtolivebetter.annotation.selectHint') }}
+          </text>
+        </view>
+        <view class="flex shrink-0 items-center gap-[14rpx]">
+          <text class="sel-all-btn" @click="selectAllChars">
+            {{ t('howtolivebetter.annotation.selectAll') }}
+          </text>
+          <view class="sel-close-btn" @click="clearSelection">
+            <view class="i-carbon-close h-[32rpx] w-[32rpx]" />
           </view>
         </view>
-      </scroll-view>
-    </view>
+      </view>
 
-    <view class="sel-bar__actions">
-      <view class="sel-action" @click="copySelected">
-        <view class="i-carbon-copy h-[26rpx] w-[26rpx]" />
-        <text>{{ t('common.copy') }}</text>
+      <!-- 实时预览当前选区与加粗/下划线效果 -->
+      <view class="sel-preview">
+        <text
+          class="sel-preview__text"
+          :class="{ 'is-bold': isBoldActive, 'is-underline': isUnderlineActive }"
+        >
+          「{{ selectedText || '…' }}」
+        </text>
       </view>
-      <view class="sel-action" @click="trigger('favorite')">
-        <view class="i-carbon-bookmark h-[26rpx] w-[26rpx]" />
-        <text>{{ t('howtolivebetter.annotation.favoriteAction') }}</text>
+
+      <!-- 自由逐字点选区域 -->
+      <scroll-view scroll-y class="sel-chars-scroll">
+        <view class="sel-chars-grid">
+          <text
+            v-for="(ch, idx) in chars"
+            :key="idx"
+            class="sel-char"
+            :class="{
+              'is-picked': idx >= rangeStart && idx <= rangeEnd,
+              'is-edge': idx === rangeStart || idx === rangeEnd,
+            }"
+            @click="onTapChar(idx)"
+          >
+            {{ ch }}
+          </text>
+        </view>
+      </scroll-view>
+
+      <!-- 起点/终点微调 -->
+      <view class="sel-nudge-row">
+        <view class="nudge-group">
+          <text class="jn-text-tertiary text-[21rpx]">
+            {{ t('howtolivebetter.annotation.startCursor') }}
+          </text>
+          <text class="nudge-btn" @click="nudgeStart(-1)">
+            ◀
+          </text>
+          <text class="nudge-btn" @click="nudgeStart(1)">
+            ▶
+          </text>
+        </view>
+        <view class="nudge-group">
+          <text class="jn-text-tertiary text-[21rpx]">
+            {{ t('howtolivebetter.annotation.endCursor') }}
+          </text>
+          <text class="nudge-btn" @click="nudgeEnd(-1)">
+            ◀
+          </text>
+          <text class="nudge-btn" @click="nudgeEnd(1)">
+            ▶
+          </text>
+        </view>
       </view>
-      <view class="sel-action" @click="trigger('share')">
-        <view class="i-carbon-share h-[26rpx] w-[26rpx]" />
-        <text>{{ t('howtolivebetter.annotation.shareAction') }}</text>
+
+      <!-- 正文样式标注：加粗 / 下划线 -->
+      <view class="sel-style-row">
+        <view class="style-btn" :class="{ 'is-active': isBoldActive }" @click="emitMark('bold')">
+          <text class="style-glyph style-glyph--bold">
+            B
+          </text>
+          <text>{{ t('howtolivebetter.annotation.boldAction') }}</text>
+        </view>
+        <view class="style-btn" :class="{ 'is-active': isUnderlineActive }" @click="emitMark('underline')">
+          <text class="style-glyph style-glyph--underline">
+            U
+          </text>
+          <text>{{ t('howtolivebetter.annotation.underlineAction') }}</text>
+        </view>
       </view>
-      <view class="sel-action sel-action--primary" @click="trigger('comment')">
-        <view class="i-carbon-chat h-[26rpx] w-[26rpx]" />
-        <text>{{ t('howtolivebetter.annotation.commentAction') }}</text>
+
+      <!-- 常用动作 -->
+      <view class="sel-bar__actions">
+        <view class="sel-action" @click="copySelected">
+          <view class="i-carbon-copy h-[26rpx] w-[26rpx]" />
+          <text>{{ t('common.copy') }}</text>
+        </view>
+        <view class="sel-action" @click="trigger('favorite')">
+          <view class="i-carbon-bookmark h-[26rpx] w-[26rpx]" />
+          <text>{{ t('howtolivebetter.annotation.favoriteAction') }}</text>
+        </view>
+        <view class="sel-action" @click="trigger('share')">
+          <view class="i-carbon-share h-[26rpx] w-[26rpx]" />
+          <text>{{ t('howtolivebetter.annotation.shareAction') }}</text>
+        </view>
+        <view class="sel-action sel-action--primary" @click="trigger('comment')">
+          <view class="i-carbon-chat h-[26rpx] w-[26rpx]" />
+          <text>{{ t('howtolivebetter.annotation.commentAction') }}</text>
+        </view>
       </view>
     </view>
   </view>
 </template>
 
 <style lang="scss" scoped>
-.sel-bar {
+.sel-mask {
   position: fixed;
-  right: 24rpx;
-  bottom: 32rpx;
-  left: 24rpx;
-  z-index: 160;
-  padding: 20rpx 22rpx;
-  border-width: 1rpx;
-  border-style: solid;
-  border-radius: var(--jn-radius-card);
-  box-shadow: var(--jn-shadow-card);
+  inset: 0;
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx 24rpx;
+  background: rgb(0 0 0 / 50%);
+  box-sizing: border-box;
 }
 
-.sel-bar__preview {
+.sel-sheet {
   display: flex;
-  gap: 12rpx;
+  flex-direction: column;
+  width: 100%;
+  max-height: 82vh;
+  padding: 28rpx 26rpx 24rpx;
+  border-width: 1rpx;
+  border-style: solid;
+  border-radius: 28rpx;
+  box-shadow: var(--jn-shadow-card);
+  box-sizing: border-box;
+}
+
+.sel-head {
+  display: flex;
+  gap: 14rpx;
   align-items: flex-start;
   justify-content: space-between;
-  padding-bottom: 14rpx;
+}
+
+.sel-all-btn {
+  padding: 6rpx 16rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--jn-color-primary);
+  background: var(--jn-color-primary-soft);
+  border-radius: 999rpx;
+}
+
+.sel-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48rpx;
+  height: 48rpx;
+  color: var(--jn-color-text-secondary);
+  background: var(--jn-color-surface-muted);
+  border-radius: 50%;
+}
+
+.sel-preview {
+  padding: 16rpx 18rpx;
+  margin-top: 16rpx;
+  background: var(--jn-color-surface-muted);
+  border-radius: 14rpx;
+}
+
+.sel-preview__text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 24rpx;
+  line-height: 1.55;
+  color: var(--jn-color-text-primary);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+
+  &.is-bold {
+    font-weight: 800;
+  }
+
+  &.is-underline {
+    text-decoration: underline;
+    text-decoration-color: var(--jn-color-primary);
+    text-decoration-thickness: 3rpx;
+    text-underline-offset: 4rpx;
+  }
+}
+
+.sel-chars-scroll {
+  max-height: 360rpx;
+  padding: 14rpx 6rpx;
+  margin-top: 14rpx;
+  border-top: 1rpx solid var(--jn-color-divider);
   border-bottom: 1rpx solid var(--jn-color-divider);
 }
 
-.sel-sentences {
+.sel-chars-grid {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8rpx;
+}
+
+.sel-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44rpx;
+  height: 52rpx;
+  padding: 0 4rpx;
+  font-size: 28rpx;
+  line-height: 1;
+  color: var(--jn-color-text-primary);
+  border-radius: 8rpx;
+
+  &.is-picked {
+    font-weight: 600;
+    color: var(--jn-color-primary);
+    background: var(--jn-color-primary-soft);
+  }
+
+  &.is-edge {
+    color: var(--jn-color-text-inverse);
+    background: var(--jn-color-primary);
+  }
+}
+
+.sel-nudge-row {
+  display: flex;
+  gap: 12rpx;
+  align-items: center;
+  justify-content: space-between;
   padding: 14rpx 0;
   border-bottom: 1rpx solid var(--jn-color-divider);
 }
 
-.sel-sentences__scroll {
-  max-height: 240rpx;
-}
-
-.sel-sentences__list {
+.nudge-group {
   display: flex;
-  flex-direction: column;
-  gap: 10rpx;
+  gap: 8rpx;
+  align-items: center;
 }
 
-.sel-sentence-chip {
-  padding: 12rpx 16rpx;
+.nudge-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48rpx;
+  height: 44rpx;
+  font-size: 20rpx;
+  color: var(--jn-color-text-primary);
+  background: var(--jn-color-surface-muted);
   border-radius: 10rpx;
-  font-size: 22rpx;
-  line-height: 1.55;
-  color: var(--jn-color-text-secondary);
+}
+
+.sel-style-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12rpx;
+  padding: 14rpx 0 8rpx;
+}
+
+.style-btn {
+  display: flex;
+  gap: 10rpx;
+  align-items: center;
+  justify-content: center;
+  height: 68rpx;
+  font-size: 25rpx;
+  font-weight: 600;
+  color: var(--jn-color-text-primary);
   background: var(--jn-color-surface-muted);
   border: 1rpx solid var(--jn-color-border);
+  border-radius: 14rpx;
 
-  &.is-picked {
+  &.is-active {
     color: var(--jn-color-primary);
     background: var(--jn-color-primary-soft);
     border-color: var(--jn-color-primary);
-    font-weight: 600;
   }
+}
+
+.style-glyph {
+  font-family: Georgia, serif;
+  font-size: 28rpx;
+}
+
+.style-glyph--bold {
+  font-weight: 800;
+}
+
+.style-glyph--underline {
+  text-decoration: underline;
+  text-underline-offset: 4rpx;
 }
 
 .sel-bar__actions {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8rpx;
-  padding-top: 14rpx;
+  padding-top: 10rpx;
 }
 
 .sel-action {
   display: flex;
-  gap: 8rpx;
+  gap: 6rpx;
   align-items: center;
   justify-content: center;
-  padding: 12rpx 0;
+  padding: 14rpx 0;
   font-size: 23rpx;
   font-weight: 600;
   color: var(--jn-color-text-primary);

@@ -22,6 +22,27 @@ const docsData = docsRaw as unknown as LongDoc[]
 const metaData = metaRaw as unknown as GuideMeta
 
 const chapterCache = new Map<number, ChapterDetail>()
+let chapterPreloadTriggered = false
+
+export function preloadChapterSubpackages(): void {
+  if (chapterPreloadTriggered)
+    return
+  chapterPreloadTriggered = true
+  // #ifdef MP-WEIXIN
+  try {
+    const wxRequire = require as unknown as {
+      async?: (path: string) => Promise<unknown>
+    }
+    if (typeof wxRequire.async === 'function') {
+      wxRequire.async('../../howtolivebetter-chapters-core/loader.js').catch(() => {})
+      wxRequire.async('../../howtolivebetter-chapters/loader.js').catch(() => {})
+    }
+  }
+  catch {
+    // 预加载失败不影响正常点击章节时的按需加载
+  }
+  // #endif
+}
 
 export const CHAPTER_GROUP_ORDER: ChapterGroupKey[] = [
   'life',

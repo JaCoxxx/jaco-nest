@@ -1,10 +1,11 @@
-import type { ReaderNote, ReaderPrefs, ReadingProgress, SavedExcerpt } from '../types'
+import type { ReaderNote, ReaderPrefs, ReadingProgress, SavedExcerpt, TextMark, TextMarkStyle } from '../types'
 
 export const BOOKMARKS_STORAGE_KEY = 'howtolivebetter-bookmarks-v1'
 export const PROGRESS_STORAGE_KEY = 'howtolivebetter-progress-v1'
 export const PREFS_STORAGE_KEY = 'howtolivebetter-prefs-v1'
 export const NOTES_STORAGE_KEY = 'howtolivebetter-notes-v1'
 export const EXCERPTS_STORAGE_KEY = 'howtolivebetter-excerpts-v1'
+export const MARKS_STORAGE_KEY = 'howtolivebetter-marks-v1'
 
 export const COMPLETE_THRESHOLD = 95
 
@@ -264,6 +265,87 @@ export function removeExcerpt(id: string): SavedExcerpt[] {
   const next = loadExcerpts().filter(item => item.id !== id)
   try {
     uni.setStorageSync(EXCERPTS_STORAGE_KEY, next)
+  }
+  catch {
+    // 忽略存储受限异常
+  }
+  return next
+}
+
+export function loadTextMarks(targetKey?: string): TextMark[] {
+  try {
+    const raw = uni.getStorageSync(MARKS_STORAGE_KEY)
+    const list = Array.isArray(raw)
+      ? raw.filter((item): item is TextMark =>
+          Boolean(
+            item
+            && typeof item.id === 'string'
+            && typeof item.targetKey === 'string'
+            && typeof item.text === 'string'
+            && (item.style === 'bold' || item.style === 'underline'),
+          ),
+        )
+      : []
+    return targetKey ? list.filter(item => item.targetKey === targetKey) : list
+  }
+  catch {
+    return []
+  }
+}
+
+export function toggleTextMark(input: {
+  targetKey: string
+  entryNum?: number
+  text: string
+  style: TextMarkStyle
+}): { marks: TextMark[], active: boolean } {
+  const text = input.text.trim().slice(0, 300)
+  const current = loadTextMarks()
+  if (!text)
+    return { marks: current.filter(i => i.targetKey === input.targetKey), active: false }
+
+  const idx = current.findIndex(
+    item =>
+      item.targetKey === input.targetKey
+      && item.entryNum === input.entryNum
+      && item.text === text
+      && item.style === input.style,
+  )
+
+  let next: TextMark[]
+  let active = false
+  if (idx >= 0) {
+    next = current.filter((_, i) => i !== idx)
+    active = false
+  }
+  else {
+    next = [
+      {
+        id: makeLocalId('mark'),
+        targetKey: input.targetKey,
+        entryNum: input.entryNum,
+        text,
+        style: input.style,
+        createdAt: Date.now(),
+      },
+      ...current,
+    ]
+    active = true
+  }
+
+  try {
+    uni.setStorageSync(MARKS_STORAGE_KEY, next)
+  }
+  catch {
+    // 忽略存储受限异常
+  }
+  return { marks: next.filter(i => i.targetKey === input.targetKey), active }
+}
+
+export function removeTextMark(id: string): TextMark[] {
+  const next = loadTextMarks().filter(item => item.id !== id)
+  try {
+    uni.setStorageSync(MARKS_STORAGE_KEY, next)
   }
   catch {
     // 忽略存储受限异常

@@ -1,5 +1,7 @@
 import type { ChapterDetail, ChapterEntry, LongDoc } from '../types'
 
+export const DATA_SOURCE_LABEL = '《高性价比人生指南》(HowToLiveBetter)'
+
 export interface BookSharePayload {
   title: string
   subtitle: string
@@ -10,25 +12,30 @@ export interface BookSharePayload {
   linkOnly?: boolean
 }
 
+function buildFooterLine(appTitle: string): string {
+  return `${appTitle}小程序 · 数据源：${DATA_SOURCE_LABEL}`
+}
+
 export function buildBookSharePayload(appTitle: string, appSubtitle: string, readCount = 0, totalChapters = 35): BookSharePayload {
   const progressLine = readCount > 0 ? `我已读完 ${readCount}/${totalChapters} 节。` : ''
   return {
-    title: appTitle,
+    title: `${appTitle} · ${DATA_SOURCE_LABEL}`,
     subtitle: `${progressLine}${appSubtitle}`,
     path: '/subpackages/howtolivebetter/index',
-    copyText: `${appSubtitle}${progressLine ? `（${progressLine}）` : ''}`,
+    copyText: `${appSubtitle}${progressLine ? `（${progressLine}）` : ''}\n—— ${buildFooterLine(appTitle)}`,
     linkOnly: true,
   }
 }
 
-export function buildQuoteSharePayload(quote: string, sourceTitle: string, path: string, query?: string): BookSharePayload {
+export function buildQuoteSharePayload(quote: string, sourceTitle: string, path: string, query?: string, appTitle = '问序'): BookSharePayload {
   const cleanQuote = quote.trim()
+  const footer = buildFooterLine(appTitle)
   return {
-    title: `「${cleanQuote.slice(0, 36)}${cleanQuote.length > 36 ? '…' : ''}」`,
-    subtitle: sourceTitle,
+    title: `「${cleanQuote.slice(0, 30)}${cleanQuote.length > 30 ? '…' : ''}」| ${appTitle}`,
+    subtitle: `${sourceTitle} · 数据源：${DATA_SOURCE_LABEL}`,
     path,
     query,
-    copyText: `「${cleanQuote}」\n—— ${sourceTitle}`,
+    copyText: `「${cleanQuote}」\n—— ${sourceTitle}\n${footer}`,
   }
 }
 
@@ -41,9 +48,10 @@ export function buildChapterSharePayload(chapter: ChapterDetail, appTitle: strin
     path: `/subpackages/howtolivebetter/chapter?num=${chapter.num}`,
     query: `num=${chapter.num}`,
     copyText: [
-      `《${appTitle}》${title}`,
+      `【${appTitle}】${title}`,
       chapter.intro || '',
       `共 ${chapter.entryCount} 条建议`,
+      `—— ${buildFooterLine(appTitle)}`,
     ].filter(Boolean).join('\n'),
   }
 }
@@ -62,6 +70,7 @@ export function buildEntrySharePayload(entry: ChapterEntry, chapterShortTitle: s
       entry.cost ? `\n成本：${entry.cost}` : '',
       entry.benefit ? `\n收益：${entry.benefit}` : '',
       `\n证据等级：${entry.evidence} 级`,
+      `—— ${buildFooterLine(appTitle)}`,
     ].filter(Boolean).join('\n'),
   }
 }
@@ -73,8 +82,9 @@ export function buildDocSharePayload(doc: LongDoc, appTitle: string): BookShareP
     path: `/subpackages/howtolivebetter/doc-detail?id=${encodeURIComponent(doc.id)}`,
     query: `id=${encodeURIComponent(doc.id)}`,
     copyText: [
-      `《${appTitle}》专题：${doc.title}`,
+      `【${appTitle}】专题：${doc.title}`,
       doc.summary || '',
+      `—— ${buildFooterLine(appTitle)}`,
     ].filter(Boolean).join('\n'),
   }
 }

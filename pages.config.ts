@@ -1,8 +1,10 @@
 import { defineUniPages } from '@uni-helper/vite-plugin-uni-pages'
 import { selectedMiniApp, selectedSubPackages } from './miniapps.config'
 
+const needsHowToLiveBetterPreload = selectedMiniApp.id === 'howtolivebetter' || selectedMiniApp.id === 'all'
+
 export default defineUniPages({
-  pages: [],
+  pages: selectedMiniApp.id === 'all' ? [] : [{ path: 'pages/theme' }],
   globalStyle: {
     backgroundColor: '@bgColor',
     backgroundColorBottom: '@bgColorBottom',
@@ -17,6 +19,16 @@ export default defineUniPages({
     autoscan: true,
   },
   subPackages: selectedSubPackages,
+  ...(needsHowToLiveBetterPreload
+    ? {
+        preloadRule: {
+          'subpackages/howtolivebetter/index': {
+            network: 'all',
+            packages: ['subpackages/howtolivebetter-chapters-core', 'subpackages/howtolivebetter-chapters'],
+          },
+        },
+      }
+    : {}),
   // tabBar: {
   //   backgroundColor: "@tabBgColor",
   //   borderStyle: "@tabBorderStyle",

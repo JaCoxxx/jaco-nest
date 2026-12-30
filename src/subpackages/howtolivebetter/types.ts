@@ -117,3 +117,15 @@ export interface SavedExcerpt {
   sourceLabel: string
   createdAt: number
 }
+
+export type TextMarkStyle = 'bold' | 'underline'
+
+export interface TextMark {
+  id: string
+  /** 'chapter:1' 或 'doc:xxx' */
+  targetKey: string
+  entryNum?: number
+  text: string
+  style: TextMarkStyle
+  createdAt: number
+}

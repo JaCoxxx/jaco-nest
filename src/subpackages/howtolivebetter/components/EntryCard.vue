@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChapterEntry, CrossReference, ReaderFontSize, ReaderNote } from '../types'
+import type { ChapterEntry, CrossReference, ReaderFontSize, ReaderNote, TextMark } from '../types'
 import { useI18n } from 'vue-i18n'
 import { extractCrossReferences } from '../utils/catalog'
 import RichMdText from './RichMdText.vue'
@@ -11,6 +11,7 @@ const props = defineProps<{
   fontSize?: ReaderFontSize
   compactMode?: boolean
   notes?: ReaderNote[]
+  marks?: TextMark[]
 }>()
 
 const emit = defineEmits<{
@@ -88,7 +89,6 @@ function copyEntry() {
 
 <template>
   <view
-    :id="`entry-${entry.entryNum}`"
     class="book-entry"
     :class="[fontClass, { 'is-pulsing': pulsing }]"
   >
@@ -142,7 +142,7 @@ function copyEntry() {
         {{ t('howtolivebetter.fields.plain') }}
       </text>
       <view class="book-entry__plain jn-text-primary">
-        <RichMdText :text="entry.plain" />
+        <RichMdText :text="entry.plain" :marks="marks" />
       </view>
     </view>
 
@@ -170,7 +170,7 @@ function copyEntry() {
           {{ t('howtolivebetter.fields.cost') }}
         </text>
         <view class="field-body jn-text-secondary">
-          <RichMdText :text="entry.cost" />
+          <RichMdText :text="entry.cost" :marks="marks" />
         </view>
       </view>
 
@@ -183,7 +183,7 @@ function copyEntry() {
           {{ t('howtolivebetter.fields.benefit') }}
         </text>
         <view class="field-body jn-text-secondary">
-          <RichMdText :text="entry.benefit" />
+          <RichMdText :text="entry.benefit" :marks="marks" />
         </view>
       </view>
 
@@ -196,7 +196,7 @@ function copyEntry() {
           {{ t('howtolivebetter.fields.note') }}
         </text>
         <view class="field-body jn-text-secondary">
-          <RichMdText :text="entry.note" />
+          <RichMdText :text="entry.note" :marks="marks" />
         </view>
       </view>
 
@@ -224,7 +224,7 @@ function copyEntry() {
           </text>
         </view>
         <view v-if="sourceExpanded" class="book-source__body">
-          <RichMdText :text="entry.source" mode="source" />
+          <RichMdText :text="entry.source" mode="source" :marks="marks" />
         </view>
       </view>
     </view>

@@ -11,14 +11,16 @@ import {
   loadChapterByNum,
 } from '@/subpackages/howtolivebetter/utils/catalog'
 import { drawSharePoster, POSTER_STYLES, wrapPosterText } from '@/subpackages/howtolivebetter/utils/poster'
-import { buildEntrySharePayload, buildQuoteSharePayload } from '@/subpackages/howtolivebetter/utils/share'
+import { buildEntrySharePayload, buildQuoteSharePayload, DATA_SOURCE_LABEL } from '@/subpackages/howtolivebetter/utils/share'
 import {
   addNote,
   COMPLETE_THRESHOLD,
   getChapterProgressPercent,
   loadNotes,
+  loadTextMarks,
   recordChapterProgress,
   removeNote,
+  toggleTextMark,
 } from '@/subpackages/howtolivebetter/utils/storage'
 
 describe('paper-book theme', () => {
@@ -100,9 +102,12 @@ describe('howtolivebetter catalog & parser', () => {
   it('builds share payload for an individual entry', async () => {
     const ch1 = await loadChapterByNum(1)
     const entry = ch1!.entries[0]
-    const payload = buildEntrySharePayload(entry, ch1!.shortTitle, '高性价比人生指南')
+    const payload = buildEntrySharePayload(entry, ch1!.shortTitle, '问序')
     expect(payload.path).toBe('/subpackages/howtolivebetter/chapter?num=1&entry=1')
+    expect(payload.title).toContain('问序')
     expect(payload.copyText).toContain(entry.title)
+    expect(payload.copyText).toContain('问序')
+    expect(payload.copyText).toContain(DATA_SOURCE_LABEL)
     expect(payload.copyText).toContain('证据等级：A')
   })
 
@@ -123,6 +128,29 @@ describe('howtolivebetter catalog & parser', () => {
 
     const quotePayload = buildQuoteSharePayload('后排也要系', '《高性价比人生指南》第1节', '/subpackages/howtolivebetter/chapter?num=1&entry=1')
     expect(quotePayload.copyText).toContain('「后排也要系」')
+    expect(quotePayload.copyText).toContain('问序')
+    expect(quotePayload.copyText).toContain(DATA_SOURCE_LABEL)
+  })
+
+  it('toggles persistent bold and underline text marks independently', () => {
+    const store = new Map<string, unknown>()
+    ;(globalThis as unknown as { uni?: Record<string, unknown> }).uni = {
+      getStorageSync: (key: string) => store.get(key),
+      setStorageSync: (key: string, val: unknown) => store.set(key, val),
+    }
+
+    const r1 = toggleTextMark({ targetKey: 'chapter:1', entryNum: 1, text: '安全带', style: 'bold' })
+    expect(r1.active).toBe(true)
+    expect(loadTextMarks('chapter:1')).toHaveLength(1)
+
+    const r2 = toggleTextMark({ targetKey: 'chapter:1', entryNum: 1, text: '安全带', style: 'underline' })
+    expect(r2.active).toBe(true)
+    expect(loadTextMarks('chapter:1')).toHaveLength(2)
+
+    const r3 = toggleTextMark({ targetKey: 'chapter:1', entryNum: 1, text: '安全带', style: 'bold' })
+    expect(r3.active).toBe(false)
+    expect(loadTextMarks('chapter:1')).toHaveLength(1)
+    expect(loadTextMarks('chapter:1')[0].style).toBe('underline')
   })
 
   it('wraps text and draws Moments text poster without error', () => {

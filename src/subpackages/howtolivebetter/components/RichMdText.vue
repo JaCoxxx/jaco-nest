@@ -1,17 +1,22 @@
 <script setup lang="ts">
+import type { TextMark } from '../types'
 import { useI18n } from 'vue-i18n'
 
 interface MdToken {
   type: 'text' | 'bold' | 'code' | 'italic' | 'link'
   text: string
   url?: string
+  userBold?: boolean
+  userUnderline?: boolean
 }
 
 const props = withDefaults(defineProps<{
   text: string
   mode?: 'inline' | 'source'
+  marks?: TextMark[]
 }>(), {
   mode: 'inline',
+  marks: () => [],
 })
 
 const { t } = useI18n()
@@ -55,7 +60,6 @@ function tokenizeLine(input: string): MdToken[] {
       tokens.push({ type: 'italic', text: match[5] })
     }
     else if (match[6]) {
-      // 去掉末尾可能误吞的英文句号/右括号
       const rawUrl = match[6]
       const cleanUrl = rawUrl.replace(/[.,;)]+$/, '')
       const trailing = rawUrl.slice(cleanUrl.length)
@@ -74,25 +78,58 @@ function tokenizeLine(input: string): MdToken[] {
   return tokens
 }
 
+function applyUserMarks(tokens: MdToken[], marks: TextMark[]): MdToken[] {
+  if (!marks.length || !tokens.length)
+    return tokens
+  let result = tokens
+  for (const mark of marks) {
+    const needle = mark.text?.trim()
+    if (!needle)
+      continue
+    const next: MdToken[] = []
+    for (const tok of result) {
+      if (tok.type === 'link' || !tok.text.includes(needle)) {
+        next.push(tok)
+        continue
+      }
+      const parts = tok.text.split(needle)
+      parts.forEach((part, idx) => {
+        if (part)
+          next.push({ ...tok, text: part })
+        if (idx < parts.length - 1) {
+          next.push({
+            ...tok,
+            text: needle,
+            userBold: tok.userBold || mark.style === 'bold',
+            userUnderline: tok.userUnderline || mark.style === 'underline',
+          })
+        }
+      })
+    }
+    result = next
+  }
+  return result
+}
+
 const paragraphs = computed(() => {
   const raw = (props.text || '').trim()
   if (!raw)
     return []
 
+  const activeMarks = props.marks || []
   if (props.mode === 'source') {
-    // 原始文献多以分号 "; " 分隔多篇引用，自动拆分编号展示
     return raw
       .split(/\s*;\s+(?=[A-Z\u4E00-\u9FA5])|\n+/)
       .map(item => item.trim())
       .filter(Boolean)
-      .map(item => tokenizeLine(item))
+      .map(item => applyUserMarks(tokenizeLine(item), activeMarks))
   }
 
   return raw
     .split(/\n+/)
     .map(item => item.trim())
     .filter(Boolean)
-    .map(item => tokenizeLine(item))
+    .map(item => applyUserMarks(tokenizeLine(item), activeMarks))
 })
 
 function openLink(url?: string) {
@@ -131,16 +168,35 @@ function openLink(url?: string) {
           >
             ↗ {{ tok.text }}
           </text>
-          <text v-else-if="tok.type === 'bold'" class="md-bold" :user-select="enableNativeSelect">
+          <text
+            v-else-if="tok.type === 'bold'"
+            class="md-bold"
+            :class="{ 'md-user-bold': tok.userBold, 'md-user-underline': tok.userUnderline }"
+            :user-select="enableNativeSelect"
+          >
             {{ tok.text }}
           </text>
-          <text v-else-if="tok.type === 'code'" class="md-code" :user-select="enableNativeSelect">
+          <text
+            v-else-if="tok.type === 'code'"
+            class="md-code"
+            :class="{ 'md-user-bold': tok.userBold, 'md-user-underline': tok.userUnderline }"
+            :user-select="enableNativeSelect"
+          >
             {{ tok.text }}
           </text>
-          <text v-else-if="tok.type === 'italic'" class="md-italic" :user-select="enableNativeSelect">
+          <text
+            v-else-if="tok.type === 'italic'"
+            class="md-italic"
+            :class="{ 'md-user-bold': tok.userBold, 'md-user-underline': tok.userUnderline }"
+            :user-select="enableNativeSelect"
+          >
             {{ tok.text }}
           </text>
-          <text v-else :user-select="enableNativeSelect">
+          <text
+            v-else
+            :class="{ 'md-user-bold': tok.userBold, 'md-user-underline': tok.userUnderline }"
+            :user-select="enableNativeSelect"
+          >
             {{ tok.text }}
           </text>
         </template>
@@ -158,16 +214,35 @@ function openLink(url?: string) {
         >
           {{ tok.text }} ↗
         </text>
-        <text v-else-if="tok.type === 'bold'" class="md-bold" user-select>
+        <text
+          v-else-if="tok.type === 'bold'"
+          class="md-bold"
+          :class="{ 'md-user-bold': tok.userBold, 'md-user-underline': tok.userUnderline }"
+          :user-select="enableNativeSelect"
+        >
           {{ tok.text }}
         </text>
-        <text v-else-if="tok.type === 'code'" class="md-code" user-select>
+        <text
+          v-else-if="tok.type === 'code'"
+          class="md-code"
+          :class="{ 'md-user-bold': tok.userBold, 'md-user-underline': tok.userUnderline }"
+          :user-select="enableNativeSelect"
+        >
           {{ tok.text }}
         </text>
-        <text v-else-if="tok.type === 'italic'" class="md-italic" user-select>
+        <text
+          v-else-if="tok.type === 'italic'"
+          class="md-italic"
+          :class="{ 'md-user-bold': tok.userBold, 'md-user-underline': tok.userUnderline }"
+          :user-select="enableNativeSelect"
+        >
           {{ tok.text }}
         </text>
-        <text v-else user-select>
+        <text
+          v-else
+          :class="{ 'md-user-bold': tok.userBold, 'md-user-underline': tok.userUnderline }"
+          :user-select="enableNativeSelect"
+        >
           {{ tok.text }}
         </text>
       </template>
@@ -192,6 +267,16 @@ function openLink(url?: string) {
   color: var(--jn-color-text-primary);
 }
 
+.md-user-bold {
+  font-weight: 800;
+  color: var(--jn-color-text-primary);
+}
+
+.md-user-underline {
+  padding-bottom: 2rpx;
+  border-bottom: 3rpx solid var(--jn-color-primary);
+}
+
 .md-italic {
   font-style: italic;
 }
@@ -199,11 +284,11 @@ function openLink(url?: string) {
 .md-code {
   padding: 2rpx 10rpx;
   margin: 0 4rpx;
-  border-radius: 6rpx;
   font-family: monospace;
   font-size: 0.9em;
   color: var(--jn-color-primary);
   background: var(--jn-color-primary-soft);
+  border-radius: 6rpx;
 }
 
 .md-link {
@@ -216,10 +301,10 @@ function openLink(url?: string) {
 .md-link--chip {
   display: inline;
   padding: 2rpx 8rpx;
-  border-radius: 6rpx;
-  background: var(--jn-color-primary-soft);
-  text-decoration: none;
   font-size: 0.92em;
+  text-decoration: none;
+  background: var(--jn-color-primary-soft);
+  border-radius: 6rpx;
 }
 
 .md-source-list {
@@ -230,20 +315,20 @@ function openLink(url?: string) {
 
 .md-source-item {
   display: flex;
-  align-items: flex-start;
   gap: 10rpx;
+  align-items: flex-start;
   padding: 12rpx 14rpx;
-  border-radius: 10rpx;
   background: var(--jn-color-surface-muted);
   border: 1rpx solid var(--jn-color-divider);
+  border-radius: 10rpx;
 }
 
 .md-source-num {
   flex-shrink: 0;
   font-size: 21rpx;
   font-weight: 700;
-  color: var(--jn-color-primary);
   line-height: 1.65;
+  color: var(--jn-color-primary);
 }
 
 .md-source-content {

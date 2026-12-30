@@ -62,11 +62,13 @@ function buildPosterData() {
   const cleanTitle = props.payload.title.replace(/^「|」$/g, '').trim()
   const rawBody = props.payload.subtitle?.trim() || ''
   const isQuote = props.payload.title.startsWith('「')
+  const appTitle = t('howtolivebetter.appTitle')
+  const sourceName = t('howtolivebetter.share.sourceName')
   return {
-    eyebrow: `HOW TO LIVE BETTER · ${t('howtolivebetter.share.posterEyebrow')}`,
+    eyebrow: `${appTitle} · HOW TO LIVE BETTER`,
     title: isQuote ? cleanTitle : cleanTitle.split('|')[0].trim(),
     body: isQuote ? '' : rawBody,
-    footer: isQuote ? rawBody : `${t('howtolivebetter.appTitle')} · ${t('howtolivebetter.share.posterFooterTag')}`,
+    footer: `${isQuote && rawBody ? `${rawBody}\n` : ''}${appTitle}小程序 · 数据源：${sourceName}`,
     stampText: t('howtolivebetter.share.posterStamp'),
     styleKey: posterStyle.value,
   }

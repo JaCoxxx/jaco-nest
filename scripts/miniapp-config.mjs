@@ -90,6 +90,8 @@ export function generateInitialPagesJson(appName) {
   const isAggregateApp = miniApp.id === config.aggregateApp.id
   const pages = putHomePageFirst(getPagePaths(miniApp.sourceDir), miniApp.homePage)
     .map(path => ({ path }))
+  if (!isAggregateApp && !pages.some(p => p.path === 'pages/theme'))
+    pages.push({ path: 'pages/theme' })
   const subPackageDirectories = isAggregateApp
     ? listAggregateMiniApps().flatMap((subAppName) => {
         const subApp = resolveMiniApp(subAppName)
@@ -103,6 +105,7 @@ export function generateInitialPagesJson(appName) {
       pages: getPagePaths(sourceDirectory).map(path => ({ path: path.replace(`${root}/`, '') })),
     }
   })
+  const needsHowToLiveBetterPreload = miniApp.id === 'howtolivebetter' || isAggregateApp
   const pagesJson = {
     globalStyle: {
       backgroundColor: '@bgColor',
@@ -119,6 +122,16 @@ export function generateInitialPagesJson(appName) {
     },
     pages,
     subPackages,
+    ...(needsHowToLiveBetterPreload
+      ? {
+          preloadRule: {
+            'subpackages/howtolivebetter/index': {
+              network: 'all',
+              packages: ['subpackages/howtolivebetter-chapters-core', 'subpackages/howtolivebetter-chapters'],
+            },
+          },
+        }
+      : {}),
   }
 
   writeFileSync(resolve(projectRoot, 'src/pages.json'), `${JSON.stringify(pagesJson, null, 2)}\n`)
