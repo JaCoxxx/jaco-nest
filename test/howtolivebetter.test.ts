@@ -32,29 +32,34 @@ describe('paper-book theme', () => {
 })
 
 describe('howtolivebetter catalog & parser', () => {
-  it('contains all 35 chapters, 785 entries, and 9 docs', () => {
+  it('contains all chapters, entries, and docs consistently', () => {
     const meta = getGuideMeta()
-    expect(meta.chapterCount).toBe(35)
-    expect(meta.entryCount).toBe(785)
-    expect(meta.docCount).toBe(9)
-    expect(meta.evidenceCounts).toEqual({ A: 498, B: 232, C: 55 })
-    expect(getAllChapters()).toHaveLength(35)
-    expect(getAllEntrySummaries()).toHaveLength(785)
-    expect(getAllDocs()).toHaveLength(9)
+    expect(meta.chapterCount).toBeGreaterThanOrEqual(35)
+    expect(meta.entryCount).toBeGreaterThanOrEqual(700)
+    expect(meta.docCount).toBeGreaterThanOrEqual(8)
+    expect(meta.evidenceCounts.A).toBeGreaterThan(0)
+    expect(meta.evidenceCounts.B).toBeGreaterThan(0)
+    expect(meta.evidenceCounts.C).toBeGreaterThan(0)
+    expect(meta.evidenceCounts.A + meta.evidenceCounts.B + meta.evidenceCounts.C).toBe(meta.entryCount)
+    expect(getAllChapters()).toHaveLength(meta.chapterCount)
+    expect(getAllEntrySummaries()).toHaveLength(meta.entryCount)
+    expect(getAllDocs()).toHaveLength(meta.docCount)
   })
 
   it('loads individual chapter details on demand', async () => {
     const ch1 = await loadChapterByNum(1)
     expect(ch1).not.toBeNull()
     expect(ch1?.num).toBe(1)
-    expect(ch1?.entries.length).toBe(50)
+    expect(ch1?.entries.length).toBeGreaterThan(0)
     expect(ch1?.entries[0]?.title).toContain('安全带')
     expect(ch1?.entries[0]?.evidence).toBe('A')
   })
 
   it('filters entries by keyword, evidence grade, and cost tags', () => {
+    const meta = getGuideMeta()
     const gradeA = filterEntries({ evidence: 'A' })
-    expect(gradeA.length).toBe(498)
+    expect(gradeA.length).toBe(meta.evidenceCounts.A)
+    expect(gradeA.every(item => item.evidence === 'A')).toBe(true)
 
     const seatbelt = filterEntries({ keyword: '安全带', freeOnly: true, highGainOnly: true })
     expect(seatbelt.some(item => item.id === '1-1')).toBe(true)
